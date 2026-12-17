@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Funil de leads · Grupo Allvance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07080C; --surface-1: #12141C; --surface-2: #1A1D29; --border: #232737;
+    --text-primary: #F2F3F8; --text-secondary: #9CA3BF; --brand: #000; --brand-2: #3D5CFF;
+    --good: #3fb950; --warn: #e3a008; --critical: #f06262;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'IBM Plex Sans', Arial, sans-serif; background: var(--bg); color: var(--text-primary); }
+  .topo { background: var(--brand); border-bottom: 6px solid var(--brand-2); }
+  header { padding: 16px 20px; max-width: 1400px; margin: 0 auto; display: flex; align-items: center; gap: 18px; }
+  header .allv { height: 42px; flex: none; }
+  header .txt { flex: 1; min-width: 0; }
+  header .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #8EA0FF; }
+  header h1 { margin: 2px 0 0; font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 24px; }
+  nav.abas { display: flex; gap: 6px; }
+  nav.abas a { color: var(--text-secondary); text-decoration: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; }
+  nav.abas a.on { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
+  main { max-width: 1400px; margin: 0 auto; padding: 14px 20px 40px; }
+  .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+  .barra input[type=search] { flex: 1; min-width: 180px; }
+  input, select, textarea { font: inherit; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; width: 100%; }
+  textarea { min-height: 70px; resize: vertical; }
+  button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 14px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  button.prim { background: var(--brand-2); border-color: var(--brand-2); color: #fff; font-weight: 600; }
+  button:disabled { opacity: .5; cursor: default; }
+  label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
+  label.chk input { width: auto; }
+  .resumo { font-size: 13px; color: var(--text-secondary); margin-left: auto; }
+  .quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(205px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
+  .col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 200px; scroll-snap-align: start; }
+  .col h2 { font-family: 'Archivo', sans-serif; font-size: 14px; margin: 2px 4px 10px; display: flex; justify-content: space-between; }
+  .col h2 span { color: var(--text-secondary); font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; }
+  .col .soma { font-size: 12px; color: var(--text-secondary); margin: -6px 4px 10px; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
+  .card:hover { border-color: var(--brand-2); }
+  .card .n { font-weight: 600; }
+  .card .d { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
+  .card .t { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; }
+  .tag { border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; color: var(--text-secondary); }
+  .tag.quente { border-color: var(--warn); color: var(--warn); }
+  .tag.venc { border-color: var(--critical); color: var(--critical); }
+  .tag.val { border-color: var(--good); color: var(--good); }
+  .vazio { font-size: 13px; color: var(--text-secondary); padding: 8px 4px; }
+  dialog { background: var(--surface-1); color: var(--text-primary); border: 1px solid var(--border); border-radius: 14px; padding: 0; width: min(640px, 96vw); }
+  dialog::backdrop { background: rgba(0,0,0,.6); }
+  .dlg { padding: 18px; }
+  .dlg h3 { font-family: 'Archivo', sans-serif; margin: 0 0 4px; font-size: 20px; }
+  .dlg .sub { color: var(--text-secondary); font-size: 13px; margin-bottom: 14px; }
+  .form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px 12px; }
+  .form .full { grid-column: 1 / -1; }
+  .form label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
+  .acoes { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+  .acoes .esq { margin-right: auto; display: flex; gap: 8px; }
+  a.wa { color: #fff; background: #1f8f4e; border-radius: 8px; padding: 9px 14px; text-decoration: none; font-size: 14px; }
+  .aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #F2F3F8; color: #07080C; padding: 10px 16px; border-radius: 8px; font-size: 14px; display: none; z-index: 20; }
+  .erro { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
+  @media (max-width: 640px) { header .allv { height: 30px; } header h1 { font-size: 19px; } .form { grid-template-columns: 1fr; } .quadro { grid-auto-columns: 85vw; } }
+</style>
+</head>
+<body>
+<div class="topo"><header>
+  <img class="allv" src="/assets/allvance.svg" alt="Grupo Allvance">
+  <div class="txt"><div class="eyebrow">Funil de leads</div><h1 id="cliente">&nbsp;</h1></div>
+  <nav class="abas"><a id="linkPlacar" href="/">Placar</a><a class="on" href="#">Funil de leads</a></nav>
+</header></div>
+<main id="app"><p class="erro">Carregando…</p></main>
+
+<dialog id="dlgLead"><form method="dialog" class="dlg" id="formLead"></form></dialog>
+<dialog id="dlgMuse"><form method="dialog" class="dlg">
+  <h3>Colar relatório do Muse</h3>
+  <div class="sub">Copie a mensagem das 18h do Muse e cole abaixo. Cada linha vira um lead. Telefones que já estão no funil são ignorados.</div>
+  <textarea id="txtMuse" style="min-height:180px" placeholder="17/12/2026 | Carla | 14999990000 | Anúncio Meta | Reforma | executiva | 4 | Empresa | Bauru | 3 Qualificado (mandou foto)"></textarea>
+  <div class="sub" id="previaMuse" style="margin-top:8px"></div>
+  <div class="acoes"><button value="cancel">Cancelar</button><button class="prim" id="btnImportar" value="ok" disabled>Importar</button></div>
+</form></dialog>
+<div class="aviso" id="aviso"></div>
+
+<script>
+const ETAPAS = ["1 Lead", "2 Atendido", "3 Qualificado (mandou foto)", "4 Orçamento enviado", "5 Fechado", "6 Entregue e pago"];
+const PERDIDO = "Perdido";
+const LISTAS = {
+  origem: ["Anúncio Meta", "Anúncio Google", "Site", "Indicação", "Cliente antigo", "Passou na loja", "Outro"],
+  interesse: ["Reforma", "Compra", "Troca de usada", "Outro"],
+  cliente: ["Empresa", "Pessoa física"],
+  atendente: ["IA", "Daniel", "William"],
+  motivo: ["Preço", "Sumiu (sem resposta)", "Fechou com concorrente", "Só pesquisando", "Fora da região", "Serviço que não fazemos", "Outro"]
+};
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const qs = new URLSearchParams(location.search);
+const K = qs.get("k") || "", DEMO = qs.has("demo");
+let LEADS = [], PODE = false, BUSCA = "", VER_PERDIDOS = false;
+
+const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
+const dataBR = s => s ? String(s).slice(0, 10).split("-").reverse().join("/") : "";
+const dias = s => s ? Math.max(0, Math.round((new Date(hojeISO()) - new Date(String(s).slice(0, 10))) / 864e5)) : 0;
+const digitos = s => String(s || "").replace(/\D/g, "");
+function linkWA(tel) { let d = digitos(tel); if (!d) return ""; if (d.length <= 11) d = "55" + d; return "https://wa.me/" + d; }
+
+function aviso(t) { const a = document.getElementById("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 3000); }
+
+function demoLeads() {
+  const n = ["Carla Souza", "Escritório Pinheiro", "Marcos Lima", "Clínica Vida", "Ana Paula", "Contábil Bauru", "Roberto", "Juliana", "Escola Aprender", "Fernando"];
+  const e = ["1 Lead", "2 Atendido", "3 Qualificado (mandou foto)", "3 Qualificado (mandou foto)", "4 Orçamento enviado", "4 Orçamento enviado", "5 Fechado", "6 Entregue e pago", "Perdido", "2 Atendido"];
+  return n.map((x, i) => ({ linha: i + 2, nome: x, whatsapp: "1499" + (1000000 + i * 7919), origem: LISTAS.origem[i % 3], interesse: "Reforma",
+    cadeiras: ["executiva", "presidente", "secretária"][i % 3], qtd: [1, 6, 2, 12, 3, 8, 2, 4, 1, 2][i], cliente: i % 2 ? "Empresa" : "Pessoa física",
+    cidade: i % 4 ? "Bauru" : "Jaú", atendente: i % 3 ? "Daniel" : "IA", etapa: e[i], dataEntrada: new Date(Date.now() - i * 864e5).toISOString().slice(0, 10),
+    valorOrcamento: i >= 4 && i < 8 ? 300 * (i - 2) : "", dataOrcamento: i >= 4 && i < 8 ? new Date(Date.now() - (i + 1) * 864e5).toISOString().slice(0, 10) : "",
+    valorFechado: i === 6 || i === 7 ? 280 * (i - 2) : "", motivo: i === 8 ? "Preço" : "", parouEm: i === 8 ? "4 Orçamento enviado" : "",
+    followup: i === 4 || i === 5 ? new Date(Date.now() - 864e5).toISOString().slice(0, 10) : "" }));
+}
+
+async function carregar() {
+  if (DEMO) { LEADS = demoLeads(); PODE = true; marca({ nome: qs.get("nome") || "JRM Reformadora" }); return render(); }
+  try {
+    const r = await fetch("/api/leads?k=" + encodeURIComponent(K));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erro || "Erro ao carregar");
+    LEADS = j.leads; PODE = j.podeEditar; marca(j.cliente); render();
+  } catch (e) { document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
+}
+
+function marca(c) {
+  document.getElementById("cliente").textContent = (c && c.nome) || "Cliente";
+  document.getElementById("linkPlacar").href = "/?" + (DEMO ? "demo=1" : "k=" + encodeURIComponent(K));
+}
+
+async function gravar(leads) {
+  if (DEMO) {
+    leads.forEach(l => { const i = LEADS.findIndex(x => x.linha === l.linha); if (i >= 0) Object.assign(LEADS[i], l); else LEADS.push(Object.assign({ linha: 1000 + LEADS.length, dataEntrada: hojeISO(), etapa: "1 Lead" }, l)); });
+    render(); return true;
+  }
+  const r = await fetch("/api/leads?k=" + encodeURIComponent(K), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads }) });
+  const j = await r.json();
+  if (!r.ok) { aviso(j.erro || "Não foi possível salvar"); return false; }
+  await carregar(); return true;
+}
+
+function cartao(l) {
+  const venc = l.followup && l.etapa === "4 Orçamento enviado" && l.followup <= hojeISO();
+  const quente = l.cliente === "Empresa" || Number(l.qtd) >= 5;
+  const valor = l.valorFechado || l.valorOrcamento;
+  const desc = [l.cidade, [l.qtd, l.cadeiras].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+  return '<div class="card" data-l="' + l.linha + '"><div class="n">' + esc(l.nome || "(sem nome)") + "</div>" +
+    '<div class="d">' + esc(desc || l.interesse || "") + "</div>" +
+    '<div class="t">' + (venc ? '<span class="tag venc">follow-up vencido</span>' : "") + (quente ? '<span class="tag quente">quente</span>' : "") +
+    (valor ? '<span class="tag val">' + BRL.format(valor) + "</span>" : "") + (l.origem ? '<span class="tag">' + esc(l.origem) + "</span>" : "") +
+    '<span class="tag">' + (dias(l.dataEntrada) ? dias(l.dataEntrada) + "d" : "hoje") + "</span>" + (l.atendente ? '<span class="tag">' + esc(l.atendente) + "</span>" : "") + "</div></div>";
+}
+
+function render() {
+  const b = BUSCA.toLowerCase();
+  const vis = LEADS.filter(l => !b || [l.nome, l.whatsapp, l.cidade, l.cadeiras, l.obs].join(" ").toLowerCase().includes(b));
+  const cols = ETAPAS.concat(VER_PERDIDOS ? [PERDIDO] : []);
+  const venc = LEADS.filter(l => l.followup && l.etapa === "4 Orçamento enviado" && l.followup <= hojeISO()).length;
+  document.getElementById("app").innerHTML =
+    '<div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, telefone, cidade…" value="' + esc(BUSCA) + '">' +
+    (PODE ? '<button class="prim" id="btnNovo">+ Novo lead</button><button id="btnMuse">Colar relatório do Muse</button>' : "") +
+    '<button id="btnAtualizar">Atualizar</button><label class="chk"><input type="checkbox" id="chkPerdidos"' + (VER_PERDIDOS ? " checked" : "") + "> Mostrar perdidos</label>" +
+    '<span class="resumo">' + LEADS.length + " leads" + (venc ? " · <b style='color:var(--critical)'>" + venc + " follow-up(s) vencido(s)</b>" : "") + (DEMO ? " · dados de exemplo" : "") + "</span></div>" +
+    '<div class="quadro">' + cols.map(e => {
+      const itens = vis.filter(l => (l.etapa || "1 Lead") === e).sort((x, y) => String(y.dataEntrada).localeCompare(String(x.dataEntrada)));
+      const soma = itens.reduce((s, l) => s + (Number(l.valorFechado) || Number(l.valorOrcamento) || 0), 0);
+      return '<div class="col"><h2>' + esc(e.replace(/^\d /, "")) + "<span>" + itens.length + "</span></h2>" + (soma ? '<div class="soma">' + BRL.format(soma) + "</div>" : "") +
+        (itens.length ? itens.map(cartao).join("") : '<div class="vazio">Nenhum lead aqui.</div>') + "</div>";
+    }).join("") + "</div>";
+  const busca = document.getElementById("busca");
+  busca.oninput = () => { BUSCA = busca.value; const pos = busca.selectionStart; render(); const nb = document.getElementById("busca"); nb.focus(); nb.setSelectionRange(pos, pos); };
+  document.getElementById("btnAtualizar").onclick = carregar;
+  document.getElementById("chkPerdidos").onchange = e => { VER_PERDIDOS = e.target.checked; render(); };
+  if (PODE) { document.getElementById("btnNovo").onclick = () => abrir(null); document.getElementById("btnMuse").onclick = abrirMuse; }
+  document.querySelectorAll(".card").forEach(c => c.onclick = () => abrir(LEADS.find(l => String(l.linha) === c.dataset.l)));
+}
+
+function campo(nome, rot, tipo, v, extra) {
+  const ro = PODE ? "" : " disabled";
+  if (LISTAS[nome] || tipo === "etapa" || tipo === "parou") {
+    const ops = tipo === "etapa" ? ETAPAS.concat([PERDIDO]) : tipo === "parou" ? ETAPAS.slice(0, 5) : LISTAS[nome];
+    return '<div' + (extra || "") + '><label>' + rot + '</label><select name="' + nome + '"' + ro + '><option value=""></option>' +
+      ops.map(o => "<option" + (o === v ? " selected" : "") + ">" + esc(o) + "</option>").join("") + "</select></div>";
+  }
+  if (tipo === "area") return '<div class="full"><label>' + rot + '</label><textarea name="' + nome + '"' + ro + ">" + esc(v) + "</textarea></div>";
+  return '<div' + (extra || "") + '><label>' + rot + '</label><input name="' + nome + '" type="' + (tipo || "text") + '" value="' + esc(tipo === "date" ? String(v || "").slice(0, 10) : v) + '"' + ro + (tipo === "number" ? ' min="0" step="1"' : "") + "></div>";
+}
+
+function abrir(l) {
+  const novo = !l; l = l || { etapa: "1 Lead", atendente: "Daniel", dataEntrada: hojeISO() };
+  const i = ETAPAS.indexOf(l.etapa);
+  const prox = i >= 0 && i < ETAPAS.length - 1 ? ETAPAS[i + 1] : "";
+  const f = document.getElementById("formLead");
+  f.innerHTML = "<h3>" + (novo ? "Novo lead" : esc(l.nome || "(sem nome)")) + "</h3>" +
+    '<div class="sub">' + (novo ? "Preencha o que souber. Dá para completar depois." : "Entrou em " + dataBR(l.dataEntrada) + (l.followup ? " · próximo follow-up " + dataBR(l.followup) : "")) + "</div>" +
+    '<div class="form">' +
+      campo("nome", "Nome", "text", l.nome) + campo("whatsapp", "WhatsApp", "tel", l.whatsapp) +
+      campo("etapa", "Etapa", "etapa", l.etapa) + campo("atendente", "Quem atendeu", "", l.atendente) +
+      campo("origem", "Origem", "", l.origem) + campo("interesse", "Interesse", "", l.interesse) +
+      campo("cadeiras", "Cadeiras (tipo)", "text", l.cadeiras) + campo("qtd", "Quantidade", "number", l.qtd) +
+      campo("cliente", "Cliente", "", l.cliente) + campo("cidade", "Cidade", "text", l.cidade) +
+      campo("valorOrcamento", "Valor do orçamento (R$)", "number", l.valorOrcamento) + campo("dataOrcamento", "Data do orçamento", "date", l.dataOrcamento) +
+      campo("valorFechado", "Valor fechado (R$)", "number", l.valorFechado) + campo("dataFechamento", "Data do fechamento", "date", l.dataFechamento) +
+      campo("motivo", "Motivo da perda", "", l.motivo, ' class="perda"') + campo("parouEm", "Parou em", "parou", l.parouEm, ' class="perda"') +
+      campo("dataEntrada", "Data de entrada", "date", l.dataEntrada) +
+      campo("obs", "Observações", "area", l.obs) +
+    "</div>" +
+    '<div class="acoes"><div class="esq">' + (linkWA(l.whatsapp) ? '<a class="wa" target="_blank" rel="noopener" href="' + esc(linkWA(l.whatsapp)) + '">Abrir WhatsApp</a>' : "") + "</div>" +
+      '<button value="cancel">Fechar</button>' +
+      (PODE && !novo && prox ? '<button id="btnAvancar" value="avancar">Avançar para ' + esc(prox.replace(/^\d /, "")) + "</button>" : "") +
+      (PODE ? '<button class="prim" value="salvar">Salvar</button>' : "") + "</div>";
+  const sel = f.querySelector('select[name=etapa]');
+  const perda = () => f.querySelectorAll(".perda").forEach(x => x.style.display = sel.value === PERDIDO ? "" : "none");
+  sel.onchange = perda; perda();
+  const dlg = document.getElementById("dlgLead");
+  dlg.onclose = async () => {
+    if (!PODE || (dlg.returnValue !== "salvar" && dlg.returnValue !== "avancar")) return;
+    const dados = {};
+    f.querySelectorAll("[name]").forEach(x => { const v = x.value; if (novo ? v !== "" : String(v) !== String(l[x.name] == null ? "" : l[x.name]).slice(0, x.type === "date" ? 10 : undefined)) dados[x.name] = v; });
+    if (dlg.returnValue === "avancar") dados.etapa = prox;
+    if (dados.etapa === "4 Orçamento enviado" && !f.querySelector("[name=valorOrcamento]").value && !l.valorOrcamento) aviso("Lembre de preencher o valor do orçamento.");
+    if (!novo && !Object.keys(dados).length) return;
+    if (!novo) dados.linha = l.linha;
+    if (novo && !dados.nome && !dados.whatsapp) { aviso("Coloque pelo menos o nome ou o WhatsApp."); return; }
+    aviso("Salvando…");
+    if (await gravar([dados])) aviso("Salvo.");
+  };
+  dlg.showModal();
+}
+
+function lerMuse(txt) {
+  const existentes = new Set(LEADS.map(l => digitos(l.whatsapp).slice(-8)).filter(Boolean));
+  const novos = [], repetidos = [];
+  txt.split(/\r?\n/).map(s => s.trim()).filter(s => s.includes("|")).forEach(s => {
+    const p = s.split("|").map(x => x.trim());
+    if (p.length < 3 || /^data$/i.test(p[0])) return;
+    const d = p[0].match(/(\d{1,2})\/(\d{1,2})\/(\d{2,4})/);
+    const ano = d ? (d[3].length === 2 ? "20" + d[3] : d[3]) : "";
+    const etapa = ETAPAS.find(e => (p[9] || "").startsWith(e.slice(0, 1))) || "1 Lead";
+    const lead = { dataEntrada: d ? ano + "-" + d[2].padStart(2, "0") + "-" + d[1].padStart(2, "0") : hojeISO(), nome: p[1], whatsapp: p[2],
+      origem: LISTAS.origem.find(o => o.toLowerCase() === (p[3] || "").toLowerCase()) || (p[3] ? "Outro" : ""),
+      interesse: LISTAS.interesse.find(o => (p[4] || "").toLowerCase().startsWith(o.toLowerCase().slice(0, 5))) || "",
+      cadeiras: p[5] || "", qtd: (p[6] || "").replace(/\D/g, ""), cliente: /empresa/i.test(p[7] || "") ? "Empresa" : p[7] ? "Pessoa física" : "",
+      cidade: p[8] || "", etapa, atendente: "IA" };
+    const chave = digitos(lead.whatsapp).slice(-8);
+    if (chave && existentes.has(chave)) { repetidos.push(lead.nome); return; }
+    if (chave) existentes.add(chave);
+    novos.push(lead);
+  });
+  return { novos, repetidos };
+}
+
+function abrirMuse() {
+  const dlg = document.getElementById("dlgMuse"), t = document.getElementById("txtMuse"), pv = document.getElementById("previaMuse"), bt = document.getElementById("btnImportar");
+  t.value = ""; pv.textContent = ""; bt.disabled = true;
+  t.oninput = () => { const r = lerMuse(t.value); bt.disabled = !r.novos.length;
+    pv.textContent = r.novos.length + " lead(s) novo(s)" + (r.repetidos.length ? " · " + r.repetidos.length + " já estavam no funil" : ""); };
+  dlg.onclose = async () => {
+    if (dlg.returnValue !== "ok") return;
+    const r = lerMuse(t.value); if (!r.novos.length) return;
+    aviso("Importando " + r.novos.length + " lead(s)…");
+    if (await gravar(r.novos)) aviso(r.novos.length + " lead(s) importado(s).");
+  };
+  dlg.showModal();
+}
+
+carregar();
+</script>
+</body>
+</html>

@@ -35,6 +35,10 @@
   header p { margin: 4px 0 0; color: #DCE2FB; font-size: 14px; }
   header .cli { width: 64px; height: 64px; border-radius: 32px; background: #fff; object-fit: contain; flex: none; display: none; }
   h2, .kpi .val { font-family: 'Archivo', sans-serif; }
+  nav.abas { display: flex; gap: 6px; flex: none; }
+  nav.abas a { color: #9CA3BF; text-decoration: none; padding: 8px 14px; border-radius: 999px; border: 1px solid #232737; font-size: 14px; }
+  nav.abas a.on { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
+  @media (max-width: 760px) { header { flex-wrap: wrap; } nav.abas { width: 100%; } }
   @media (max-width: 560px) { header .allv { height: 32px; } header h1 { font-size: 20px; } header .cli { width: 48px; height: 48px; } }
   main { max-width: 1100px; margin: 0 auto; padding: 8px 20px 40px; }
   .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
@@ -81,6 +85,7 @@
     <p>Do lead à venda: quanto entrou, quanto virou orçamento, quanto fechou e quanto custou.</p>
   </div>
   <img class="cli" id="logoCliente" alt="">
+  <nav class="abas"><a class="on" href="#">Placar</a><a id="linkFunil" href="/leads">Funil de leads</a></nav>
 </header></div>
 <main id="app"><p class="erro">Carregando…</p></main>
 <div class="tip" id="tip"></div>
@@ -137,6 +142,8 @@ function marca() {
   const c = DADOS.cliente || {};
   document.getElementById("cliente").textContent = c.nome || "Cliente";
   document.title = "Placar comercial · " + (c.nome || "Grupo Allvance");
+  const q = new URLSearchParams(location.search);
+  document.getElementById("linkFunil").href = "/leads?" + (q.has("demo") ? "demo=1" : "k=" + encodeURIComponent(q.get("k") || ""));
   const img = document.getElementById("logoCliente");
   if (c.logo && /^(https:\/\/|\/)/.test(c.logo)) { img.src = c.logo; img.alt = c.nome || ""; img.style.display = "block"; }
 }
@@ -177,7 +184,8 @@ function render() {
       " orçamento(s) sem resposta com follow-up vencido.</strong> Retomar hoje pelo WhatsApp.</div>" +
     '<div class="grid duas">' +
       '<div class="card funil"><h2>Funil de vendas</h2><p class="sub">Leads que entraram no período e até onde chegaram. Conversão total: <strong>' + PCT(p.conv_total || 0) + "</strong></p>" + funil +
-        '<p class="sub" style="margin-top:12px">Orçamento sai em média ' + (p.dias_orcamento || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " dia(s) após a entrada do lead. Perdidos no período: " + INT.format(p.perdidos || 0) + ".</p></div>" +
+        '<p class="sub" style="margin-top:12px">Orçamento sai em média ' + (p.dias_orcamento || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " dia(s) após a entrada do lead. Perdidos no período: " + INT.format(p.perdidos || 0) + "." +
+        (p.conversas_meta ? " Conversas iniciadas pelos anúncios da Meta: <strong>" + INT.format(p.conversas_meta) + "</strong>." : "") + "</p></div>" +
       '<div class="card"><h2>Leads e vendas por semana</h2><p class="sub">Últimas 12 semanas, pela data de entrada do lead.</p>' +
         '<div class="legenda"><span style="--c:var(--series-1)">Leads</span><span style="--c:var(--series-2)">Fechados</span></div><div id="g1"></div>' +
         '<h2 style="margin-top:18px">Faturamento e investimento por semana</h2><p class="sub">Faturamento pela data de fechamento.</p>' +

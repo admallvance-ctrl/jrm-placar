@@ -36,12 +36,13 @@ function num(v) {
 module.exports = async (req, res) => {
   const chave = process.env.PAINEL_CHAVE;
   const url = process.env.PLANILHA_CSV_URL;
-  const k = (req.query && req.query.k) || "";
+  const k = String((req.query && req.query.k) || "").trim();
+  const vend = (process.env.VENDEDOR_CHAVE || "").trim();
   if (!chave || !url) {
     res.status(500).json({ erro: "Painel sem configuração. Defina PLANILHA_CSV_URL e PAINEL_CHAVE no Vercel." });
     return;
   }
-  if (k !== chave) { res.status(401).json({ erro: "Link sem permissão." }); return; }
+  if (k !== chave.trim() && !(vend && k === vend)) { res.status(401).json({ erro: "Link sem permissão." }); return; }
 
   try {
     const r = await fetch(url, { headers: { "cache-control": "no-cache" } });
