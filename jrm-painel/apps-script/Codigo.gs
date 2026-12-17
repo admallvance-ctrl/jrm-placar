@@ -10,7 +10,15 @@
  * 4. Copie a URL do app da Web (termina em /exec) e coloque no Vercel em APPS_SCRIPT_URL.
  */
 const TOKEN = 'TROQUE-POR-UMA-SENHA-LONGA';
+const PLANILHA_ID = '1STmhCiySMCFteKh1liWbmTFCal3ftlHkW0OCYtBIufk'; // ID da planilha "JRM - Placar comercial"
 const ABA = 'Leads';
+// Abre sempre a planilha do placar pelo ID, mesmo se o script tiver sido criado fora dela.
+function planilha() { return PLANILHA_ID ? SpreadsheetApp.openById(PLANILHA_ID) : SpreadsheetApp.getActive(); }
+function aba(nome) {
+  const sh = planilha().getSheetByName(nome);
+  if (!sh) throw new Error('Aba "' + nome + '" não encontrada na planilha ' + planilha().getName());
+  return sh;
+}
 const TZ = 'America/Sao_Paulo';
 
 // Colunas que o painel pode gravar (as colunas cinza, com fórmula, ficam de fora).
@@ -66,7 +74,7 @@ function hoje() {
 }
 
 function listar() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(ABA);
+  const sh = aba(ABA);
   const m = mapaColunas(sh);
   const n = sh.getLastRow() - 1;
   if (n < 1) return { leads: [] };
@@ -96,7 +104,7 @@ function gravar(dados) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = SpreadsheetApp.getActive().getSheetByName(ABA);
+    const sh = aba(ABA);
     const m = mapaColunas(sh);
     const lista = dados.leads || [dados.lead];
     const feitos = [];
@@ -139,7 +147,38 @@ function doPost(e) {
   let dados = {};
   try { dados = JSON.parse(e.postData.contents); } catch (err) { return saida({ erro: 'json inválido' }); }
   if (dados.token !== TOKEN) return saida({ erro: 'sem permissão' });
-  try { return saida(gravar(dados)); } catch (err) { return saida({ erro: String(err) }); }
+  try { return saida(dados.excluir ? excluir(dados.excluir, dados.por) : gravar(dados)); } catch (err) { return saida({ erro: String(err) }); }
+}
+
+// Exclui leads do funil. A linha não some da planilha: os campos são limpos e uma cópia
+// vai para a aba "Excluídos", com quem excluiu e quando (nada se perde sem rastro).
+function excluir(linhas, por) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = aba(ABA);
+    const m = mapaColunas(sh);
+    const ss = planilha();
+    let lixo = ss.getSheetByName('Excluídos');
+    if (!lixo) {
+      lixo = ss.insertSheet('Excluídos');
+      lixo.appendRow(['Excluído em', 'Excluído por'].concat(Object.keys(CAMPOS).map(k => CAMPOS[k])));
+      lixo.setFrozenRows(1);
+    }
+    const feitos = [];
+    (linhas || []).slice(0, 50).forEach(n => {
+      const linha = Number(n);
+      if (!(linha >= 2) || linha > sh.getLastRow()) return;
+      const v = sh.getRange(linha, 1, 1, sh.getLastColumn()).getValues()[0];
+      if (!v[m.nome - 1] && !v[m.dataEntrada - 1]) return;
+      lixo.appendRow([new Date(), String(por || '')].concat(Object.keys(CAMPOS).map(k => (m[k] ? v[m[k] - 1] : ''))));
+      Object.keys(CAMPOS).forEach(k => { if (m[k]) sh.getRange(linha, m[k]).clearContent(); });
+      feitos.push(linha);
+    });
+    return { ok: true, excluidos: feitos };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ------------------------------------------------------------------
@@ -160,7 +199,7 @@ const META_VERSAO = 'v24.0'; // se a Meta desativar esta versão, troque pela ma
 
 function atualizarMeta() {
   if (!META_TOKEN || !META_CONTA) throw new Error('Preencha META_TOKEN e META_CONTA.');
-  const sh = SpreadsheetApp.getActive().getSheetByName('Investimento');
+  const sh = aba('Investimento');
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   const colMeta = cab.indexOf('Meta Ads (R$)') + 1;
   let colConv = cab.indexOf('Conversas iniciadas (Meta)') + 1;
