@@ -2,13 +2,14 @@
 
 - `/` Placar: funil, conversões, faturamento, investimento, retorno, origem, atendentes. Lê a aba "Dados do painel" publicada como CSV.
 - `/leads` Funil de leads: uma coluna por etapa, ficha de cada cliente, novo lead, botão de WhatsApp e importação do relatório do Muse. Lê e grava a aba "Leads" pelo script da planilha.
-- Prévia sem dados reais: `/?demo=1` e `/leads?demo=1`.
+- `/config` Configurações (só administradores): criar usuários, trocar acesso, gerar novo código, desativar; ligar Meta Ads, Muse, Tintim e WhatsApp API (Evolution, Stevo).
+- Prévia sem dados reais: `/?demo=1`, `/leads?demo=1` e `/config?demo=1`.
 
 ## Variáveis no Vercel (Settings > Environment Variables)
 | Variável | O que é |
 |---|---|
 | `PLANILHA_CSV_URL` | Link CSV da aba "Dados do painel" (Arquivo > Compartilhar > Publicar na Web, só essa aba) |
-| `ACESSOS` | Um código por pessoa, separados por `;`, no formato `Nome:código:papel`. Papel `edita` move e edita leads; `ver` só visualiza. Todos veem placar e funil. Ex.: `Sr. João:joao-8k2p:ver;Daniel:dan-4h7q:edita;William:wil-9x3m:edita;Allvance:allv-2w6t:edita` |
+| `ACESSOS` | Um código por pessoa, separados por `;`, no formato `Nome:código:papel`. Papel `admin` também abre Configurações; `edita` move e edita leads; `ver` só visualiza. Use para os acessos fixos (Allvance como `admin`); os demais podem ser criados na tela Configurações. Todos veem placar e funil. Ex.: `Sr. João:joao-8k2p:ver;Daniel:dan-4h7q:edita;William:wil-9x3m:edita;Allvance:allv-2w6t:edita` |
 | `PAINEL_CHAVE`, `VENDEDOR_CHAVE` | Antigas, continuam valendo (só ver / edita). Podem ser apagadas depois que todos usarem o código próprio |
 | `APPS_SCRIPT_URL` | URL do app da Web do script da planilha (termina em /exec) |
 | `APPS_SCRIPT_TOKEN` | A mesma senha colocada no TOKEN do script |
@@ -27,7 +28,14 @@ Se mudar o script depois: Implantar > Gerenciar implantações > editar > Nova v
 ## Acesso
 Um link só para todo mundo: `https://SEU-PROJETO.vercel.app`. Cada pessoa digita o próprio código uma vez e ele fica salvo no aparelho; as abas Placar e Funil de leads ficam no topo. O nome aparece no canto, com o botão Sair.
 Para entrar direto sem digitar: `https://SEU-PROJETO.vercel.app/?k=CÓDIGO` (o código sai da barra de endereço depois de salvo).
-Para tirar o acesso de alguém: apague a pessoa de `ACESSOS` e faça Redeploy.
+Para tirar o acesso de alguém: na tela Configurações, clique em Desativar (vale em até 1 minuto). Quem está em `ACESSOS` só sai apagando de lá e fazendo Redeploy.
+Usuários criados na tela ficam na aba "Usuários" da planilha, com o código guardado só como hash: nem a planilha mostra o código.
+
+## Webhooks (Tintim, Evolution, Stevo)
+A tela Configurações mostra as URLs prontas: `/api/webhook?fonte=tintim&s=SEGREDO` e `/api/webhook?fonte=whatsapp&s=SEGREDO`.
+- Tintim: Informações do Cliente > Webhooks (plano Escala), eventos `lead.create` e `lead_source.update`.
+- Evolution: webhook da instância, evento `MESSAGES_UPSERT`. Stevo ou outra: webhook de mensagens recebidas.
+Telefone que já está no funil não duplica: o lead existente ganha a origem/campanha. Mensagens de grupo e enviadas pela loja são ignoradas. "Gerar novo segredo" invalida as URLs antigas.
 
 ## Origens
 Pagas: Anúncio Meta, Anúncio Google. Orgânicas: Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico. Relacionamento: Indicação, Cliente antigo, Passou na loja. O placar mostra também o total por tipo de canal.

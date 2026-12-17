@@ -53,6 +53,11 @@
     const s = document.createElement("span");
     s.id = "quem"; s.className = "quem";
     s.innerHTML = esc(u.nome) + (u.papel === "ver" ? " · só visualiza" : "") + ' <button type="button" id="btnSair">Sair</button>';
+    if ((u.papel === "admin" || u.admin) && !/^\/config/.test(location.pathname)) {
+      const a = document.createElement("a");
+      a.href = "/config" + (DEMO ? "?demo=1" : ""); a.textContent = "Configurações";
+      nav.appendChild(a);
+    }
     nav.appendChild(s);
     document.getElementById("btnSair").onclick = sair;
   }

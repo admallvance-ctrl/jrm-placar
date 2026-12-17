@@ -147,7 +147,10 @@ function doPost(e) {
   let dados = {};
   try { dados = JSON.parse(e.postData.contents); } catch (err) { return saida({ erro: 'json inválido' }); }
   if (dados.token !== TOKEN) return saida({ erro: 'sem permissão' });
-  try { return saida(dados.excluir ? excluir(dados.excluir, dados.por) : gravar(dados)); } catch (err) { return saida({ erro: String(err) }); }
+  try {
+    if (dados.acao) return saida(acao(dados));
+    return saida(dados.excluir ? excluir(dados.excluir, dados.por) : gravar(dados));
+  } catch (err) { return saida({ erro: String(err && err.message || err) }); }
 }
 
 // Exclui leads do funil. A linha não some da planilha: os campos são limpos e uma cópia
@@ -189,16 +192,18 @@ function excluir(linhas, por) {
  * Para ligar:
  * 1. No Gerenciador de Negócios da Meta, crie um usuário do sistema com acesso à conta de anúncios
  *    da JRM e gere um token com a permissão ads_read.
- * 2. Preencha META_TOKEN e META_CONTA abaixo (o número da conta, sem "act_").
+ * 2. Cole o token e o número da conta na tela Configurações do painel (ou nas constantes *_FIXO abaixo).
  * 3. No Apps Script, rode uma vez a função atualizarMeta (autorize) e depois crie um acionador:
  *    Acionadores > Adicionar acionador > atualizarMeta > baseado no tempo > a cada dia, de 6h a 7h.
  * ------------------------------------------------------------------ */
-const META_TOKEN = '';
-const META_CONTA = '';
+// Preferível: preencher pela tela Configurações do painel (fica guardado nas propriedades do script).
+const META_TOKEN_FIXO = '';
+const META_CONTA_FIXA = '';
 const META_VERSAO = 'v24.0'; // se a Meta desativar esta versão, troque pela mais recente
 
 function atualizarMeta() {
-  if (!META_TOKEN || !META_CONTA) throw new Error('Preencha META_TOKEN e META_CONTA.');
+  const META_TOKEN = cfg('meta_token') || META_TOKEN_FIXO, META_CONTA = String(cfg('meta_conta') || META_CONTA_FIXA).replace(/^act_/, '');
+  if (!META_TOKEN || !META_CONTA) return { ok: false, erro: 'Meta não configurada' };
   const sh = aba('Investimento');
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   const colMeta = cab.indexOf('Meta Ads (R$)') + 1;
@@ -219,13 +224,15 @@ function atualizarMeta() {
     const url = 'https://graph.facebook.com/' + META_VERSAO + '/act_' + META_CONTA + '/insights?fields=spend,actions&level=account&time_range=' +
       encodeURIComponent(range) + '&access_token=' + encodeURIComponent(META_TOKEN);
     const r = JSON.parse(UrlFetchApp.fetch(url, { muteHttpExceptions: true }).getContentText());
-    if (r.error) throw new Error('Meta: ' + r.error.message);
+    if (r.error) { cfgSet('meta_erro', r.error.message); throw new Error('Meta: ' + r.error.message); }
     const d = (r.data && r.data[0]) || {};
     const conv = (d.actions || []).filter(a => /messaging_conversation_started/.test(a.action_type))
       .reduce((m, a) => Math.max(m, Number(a.value) || 0), 0);
     sh.getRange(linha, colMeta).setValue(Number(d.spend || 0));
     sh.getRange(linha, colConv).setValue(conv);
   });
+  marcar('meta', 1);
+  return { ok: true };
 }
 
 /* ------------------------------------------------------------------
@@ -299,7 +306,7 @@ function importarEntradaMuse() {
     });
     marcas.push([i + 2, 'importado · ' + agora]);
   });
-  if (novos.length) gravar({ leads: novos });
+  if (novos.length) { gravar({ leads: novos }); marcar('muse', novos.length); }
   marcas.forEach(m => sh.getRange(m[0], 12).setValue(m[1]));
 }
 
@@ -309,10 +316,12 @@ function importarEntradaMuse() {
  * individual por aqui: esse chega pela Entrada Muse.
  * Preencha META_PAGE_TOKEN (token da página com leads_retrieval) e os IDs dos formulários.
  * ------------------------------------------------------------------ */
-const META_PAGE_TOKEN = '';
-const META_FORMULARIOS = []; // ex.: ['1234567890']
+const META_PAGE_TOKEN_FIXO = '';
+const META_FORMULARIOS_FIXOS = []; // ex.: ['1234567890']
 
 function importarLeadAds() {
+  const META_PAGE_TOKEN = cfg('meta_page_token') || META_PAGE_TOKEN_FIXO;
+  const META_FORMULARIOS = String(cfg('meta_formularios') || META_FORMULARIOS_FIXOS.join(',')).split(',').map(x => x.trim()).filter(String);
   if (!META_PAGE_TOKEN || !META_FORMULARIOS.length) return;
   const props = PropertiesService.getScriptProperties();
   const desde = Number(props.getProperty('leadads_desde') || Math.floor(Date.now() / 1000) - 7 * 86400);
@@ -350,11 +359,128 @@ function instalarAutomacoes() {
     if (['rodarCada5min', 'atualizarMeta', 'importarEntradaMuse'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('rodarCada5min').timeBased().everyMinutes(5).create();
-  if (META_TOKEN && META_CONTA) ScriptApp.newTrigger('atualizarMeta').timeBased().everyDays(1).atHour(6).inTimezone(TZ).create();
+  ScriptApp.newTrigger('atualizarMeta').timeBased().everyDays(1).atHour(6).inTimezone(TZ).create();
+  cfgSet('automacoes', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'));
   rodarCada5min();
 }
 
 function rodarCada5min() {
   importarEntradaMuse();
   try { importarLeadAds(); } catch (e) { console.warn(e); }
+}
+
+
+/* ------------------------------------------------------------------
+ * CONFIGURAÇÕES (tela Configurações do painel)
+ * Usuários ficam na aba "Usuários" (o código é guardado só como hash).
+ * Tokens e status ficam nas propriedades do script, fora da planilha.
+ * ------------------------------------------------------------------ */
+const props = () => PropertiesService.getScriptProperties();
+function cfg(k) { return props().getProperty(k) || ''; }
+function cfgSet(k, v) { if (v === '' || v == null) props().deleteProperty(k); else props().setProperty(k, String(v)); }
+function marcar(fonte, n) {
+  cfgSet(fonte + '_ultimo', Utilities.formatDate(new Date(), TZ, 'dd/MM/yyyy HH:mm'));
+  cfgSet(fonte + '_total', Number(cfg(fonte + '_total') || 0) + (n || 0));
+  if (fonte === 'meta') cfgSet('meta_erro', '');
+}
+
+const COLS_USU = ['Nome', 'Papel', 'Código (hash)', 'Ativo', 'Criado em', 'Criado por'];
+function abaUsuarios() {
+  const ss = planilha();
+  let sh = ss.getSheetByName('Usuários');
+  if (!sh) { sh = ss.insertSheet('Usuários'); sh.appendRow(COLS_USU); sh.setFrozenRows(1); }
+  return sh;
+}
+function lerUsuarios() {
+  const sh = abaUsuarios();
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().map((r, i) => ({ linha: i + 2, nome: String(r[0]), papel: String(r[1] || 'ver'), hash: String(r[2]), ativo: r[3] !== false && String(r[3]).toLowerCase() !== 'não', criadoEm: r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'dd/MM/yyyy') : String(r[4] || ''), criadoPor: String(r[5] || '') })).filter(u => u.nome);
+}
+const PAPEIS = ['admin', 'edita', 'ver'];
+
+function novoSegredo(n) {
+  const c = 'abcdefghjkmnpqrstuvwxyz23456789'; let s = '';
+  for (let i = 0; i < (n || 6); i++) s += c[Math.floor(Math.random() * c.length)];
+  return s;
+}
+function segredoWebhook() { let s = cfg('webhook_segredo'); if (!s) { s = novoSegredo(24); cfgSet('webhook_segredo', s); } return s; }
+
+function acao(d) {
+  const a = d.acao, por = String(d.por || '');
+  if (a === 'login') {
+    const u = lerUsuarios().find(x => x.ativo && x.hash && x.hash === d.hash);
+    return u ? { usuario: { nome: u.nome, papel: u.papel } } : { usuario: null };
+  }
+  if (a === 'config.ler') {
+    const muse = PLANILHA_MUSE_ID ? 'https://docs.google.com/spreadsheets/d/' + PLANILHA_MUSE_ID + '/edit' : '';
+    const st = f => ({ ultimo: cfg(f + '_ultimo'), total: Number(cfg(f + '_total') || 0) });
+    return {
+      usuarios: lerUsuarios().map(u => ({ linha: u.linha, nome: u.nome, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm, criadoPor: u.criadoPor })),
+      meta: Object.assign(st('meta'), { conta: cfg('meta_conta') || META_CONTA_FIXA, temToken: !!(cfg('meta_token') || META_TOKEN_FIXO), erro: cfg('meta_erro'),
+        temPageToken: !!(cfg('meta_page_token') || META_PAGE_TOKEN_FIXO), formularios: cfg('meta_formularios') || META_FORMULARIOS_FIXOS.join(',') }),
+      muse: Object.assign(st('muse'), { planilha: muse }),
+      webhook: { segredo: segredoWebhook(), tintim: st('wh_tintim'), whatsapp: st('wh_whatsapp'), outro: st('wh_outro') },
+      automacoes: cfg('automacoes'),
+      planilha: planilha().getUrl()
+    };
+  }
+  if (a === 'usuarios.criar') {
+    const nome = String(d.nome || '').trim().slice(0, 60), papel = PAPEIS.indexOf(d.papel) >= 0 ? d.papel : 'ver';
+    if (!nome) throw new Error('Informe o nome.');
+    if (!d.hash) throw new Error('Código ausente.');
+    if (lerUsuarios().some(u => u.nome.toLowerCase() === nome.toLowerCase() && u.ativo)) throw new Error('Já existe um usuário ativo com esse nome.');
+    abaUsuarios().appendRow([nome, papel, d.hash, 'sim', new Date(), por]);
+    return { ok: true };
+  }
+  if (a === 'usuarios.editar') {
+    const u = lerUsuarios().find(x => x.linha === Number(d.linha));
+    if (!u) throw new Error('Usuário não encontrado.');
+    const sh = abaUsuarios();
+    if (d.papel && PAPEIS.indexOf(d.papel) >= 0) sh.getRange(u.linha, 2).setValue(d.papel);
+    if (d.hash) sh.getRange(u.linha, 3).setValue(d.hash);
+    if (d.ativo !== undefined) sh.getRange(u.linha, 4).setValue(d.ativo ? 'sim' : 'não');
+    return { ok: true };
+  }
+  if (a === 'meta.salvar') {
+    if (d.token !== undefined && d.token !== '') cfgSet('meta_token', d.token);
+    if (d.conta !== undefined) cfgSet('meta_conta', String(d.conta).replace(/\D/g, ''));
+    if (d.pageToken !== undefined && d.pageToken !== '') cfgSet('meta_page_token', d.pageToken);
+    if (d.formularios !== undefined) cfgSet('meta_formularios', String(d.formularios).replace(/[^\d,]/g, ''));
+    if (d.limpar) ['meta_token', 'meta_conta', 'meta_page_token', 'meta_formularios', 'meta_erro'].forEach(k => cfgSet(k, ''));
+    return { ok: true };
+  }
+  if (a === 'meta.testar') {
+    try { const r = atualizarMeta(); importarLeadAds(); return r; } catch (e) { return { ok: false, erro: String(e.message || e) }; }
+  }
+  if (a === 'muse.importar') { importarEntradaMuse(); return { ok: true, total: Number(cfg('muse_total') || 0) }; }
+  if (a === 'automacoes.instalar') { instalarAutomacoes(); return { ok: true }; }
+  if (a === 'webhook.novoSegredo') { cfgSet('webhook_segredo', novoSegredo(24)); return { ok: true }; }
+  if (a === 'webhook') return receberWebhook(d);
+  throw new Error('Ação desconhecida: ' + a);
+}
+
+// Lead vindo de Tintim, Evolution, Stevo ou outra ferramenta (já normalizado pelo painel).
+function receberWebhook(d) {
+  if (!d.s || d.s !== cfg('webhook_segredo')) throw new Error('webhook sem permissão');
+  const n = d.lead || {}, fonte = ['tintim', 'whatsapp'].indexOf(d.fonte) >= 0 ? d.fonte : 'outro';
+  const chave = digitos(n.whatsapp).slice(-8);
+  if (!chave) return { ok: true, ignorado: 'sem telefone' };
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let existente;
+  try { existente = listar().leads.find(l => digitos(l.whatsapp).slice(-8) === chave); } finally { lock.releaseLock(); }
+  const agora = Utilities.formatDate(new Date(), TZ, 'dd/MM HH:mm');
+  const rotulo = { tintim: 'Tintim', whatsapp: 'WhatsApp API', outro: 'Webhook' }[fonte] + ' · ' + agora;
+  if (existente) {
+    const mud = { linha: existente.linha };
+    if (n.origem && (!existente.origem || existente.origem === 'Outro' || fonte === 'tintim')) mud.origem = n.origem;
+    if (n.nome && !existente.nome) mud.nome = n.nome;
+    if (n.campanha && String(existente.obs || '').indexOf(n.campanha) < 0) mud.obs = ((existente.obs ? existente.obs + ' | ' : '') + 'Campanha: ' + n.campanha).slice(0, 500);
+    if (Object.keys(mud).length > 1) { mud.alteradoPor = rotulo; gravar({ leads: [mud] }); }
+    marcar('wh_' + fonte, 0);
+    return { ok: true, atualizado: existente.linha };
+  }
+  gravar({ leads: [{ nome: n.nome || '', whatsapp: n.whatsapp, origem: n.origem || '', etapa: '1 Lead',
+    obs: [n.campanha ? 'Campanha: ' + n.campanha : '', n.texto ? 'Primeira mensagem: ' + n.texto : ''].filter(String).join(' | ').slice(0, 500), alteradoPor: rotulo }] });
+  marcar('wh_' + fonte, 1);
+  return { ok: true, criado: true };
 }
