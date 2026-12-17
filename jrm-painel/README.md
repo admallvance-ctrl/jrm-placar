@@ -32,6 +32,14 @@ Para tirar o acesso de alguém: apague a pessoa de `ACESSOS` e faça Redeploy.
 ## Origens
 Pagas: Anúncio Meta, Anúncio Google. Orgânicas: Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico. Relacionamento: Indicação, Cliente antigo, Passou na loja. O placar mostra também o total por tipo de canal.
 
+## Automações (entrada de leads sem digitar)
+Rode uma vez, no Apps Script, a função `instalarAutomacoes` (Executar > autorizar). Ela cria:
+- **A cada 5 min:** leva para o funil as linhas novas da planilha "JRM - Entrada Muse" (o Muse escreve lá pelo conector Google Planilhas) e, se configurado, os leads de formulário do Meta Lead Ads. Telefone repetido não entra de novo.
+- **Todo dia às 6h:** investimento e conversas da Meta na aba Investimento (se `META_TOKEN` e `META_CONTA` estiverem preenchidos).
+O funil no navegador se atualiza sozinho a cada minuto.
+
+A planilha "JRM - Entrada Muse" é separada do placar de propósito: a conta Google ligada ao Muse recebe acesso só a ela.
+
 ## Meta (opcional)
 O fim do `Codigo.gs` tem a função `atualizarMeta`, que preenche sozinha o investimento semanal e as conversas iniciadas pelos anúncios na aba Investimento. Precisa de um token de usuário do sistema com `ads_read` e do número da conta de anúncios. Instruções no próprio arquivo.
 
