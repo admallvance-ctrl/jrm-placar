@@ -25,7 +25,7 @@
   nav.abas { display: flex; gap: 6px; }
   nav.abas a { color: var(--text-secondary); text-decoration: none; padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); font-size: 14px; }
   nav.abas a.on { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
-  main { max-width: 1400px; margin: 0 auto; padding: 14px 20px 40px; }
+  main { max-width: 1680px; margin: 0 auto; padding: 14px 20px 40px; }
   .barra { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
   .barra input[type=search] { flex: 1; min-width: 180px; }
   input, select, textarea { font: inherit; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; width: 100%; }
@@ -36,16 +36,44 @@
   label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
   label.chk input { width: auto; }
   .resumo { font-size: 13px; color: var(--text-secondary); margin-left: auto; }
-  .quadro { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(205px, 1fr); gap: 12px; overflow-x: auto; padding-bottom: 8px; scroll-snap-type: x mandatory; }
-  .col { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 10px; min-height: 200px; scroll-snap-align: start; }
-  .col h2 { font-family: 'Archivo', sans-serif; font-size: 14px; margin: 2px 4px 10px; display: flex; justify-content: space-between; }
-  .col h2 span { color: var(--text-secondary); font-family: 'IBM Plex Sans', sans-serif; font-weight: 500; }
-  .col .soma { font-size: 12px; color: var(--text-secondary); margin: -6px 4px 10px; }
-  .card { background: var(--surface-2); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; }
-  .card:hover { border-color: var(--brand-2); }
-  .card .n { font-weight: 600; }
+  .kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+  .kpi { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 12px 14px; text-align: left; }
+  .kpi .r { font-size: 12px; color: var(--text-secondary); }
+  .kpi .v { font-family: 'Archivo', sans-serif; font-weight: 800; font-size: 22px; margin-top: 4px; }
+  .kpi .c { font-size: 12px; color: var(--text-secondary); margin-top: 2px; }
+  button.kpi:hover { border-color: var(--critical); }
+  .kpi.alerta .v { color: var(--critical); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+  .chip { padding: 7px 12px; border-radius: 999px; font-size: 13px; color: var(--text-secondary); }
+  .chip[aria-pressed=true] { background: var(--text-primary); color: #07080C; border-color: var(--text-primary); }
+  .quadro { display: grid; grid-template-columns: repeat(6, minmax(188px, 1fr)) 150px; gap: 12px; overflow-x: auto; padding-bottom: 8px; height: calc(100vh - 300px); min-height: 440px; }
+  .col { --c: #6B7280; background: var(--surface-1); border: 1px solid var(--border); border-top: 3px solid var(--c); border-radius: 12px; display: flex; flex-direction: column; min-height: 0; transition: background .12s, box-shadow .12s; }
+  .col .cab { padding: 12px 12px 6px; }
+  .col h2 { font-family: 'Archivo', sans-serif; font-size: 14px; margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .col h2 span { color: var(--text-secondary); font-family: 'IBM Plex Sans', sans-serif; font-weight: 600; font-size: 12px; background: var(--surface-2); border-radius: 999px; padding: 2px 8px; }
+  .col .soma { font-size: 12px; color: var(--text-secondary); margin-top: 3px; min-height: 16px; }
+  .col .lista { flex: 1; overflow-y: auto; padding: 4px 10px 10px; min-height: 60px; }
+  .col.alvo { background: #161B36; box-shadow: inset 0 0 0 2px var(--brand-2); }
+  .col.perdido { grid-column: auto; }
+  .col.perdido .dica { font-size: 12px; color: var(--text-secondary); border: 1px dashed var(--border); border-radius: 10px; padding: 14px 10px; text-align: center; }
+  .card { background: var(--surface-2); border: 1px solid var(--border); border-left: 3px solid var(--border); border-radius: 10px; padding: 10px 12px; margin-bottom: 8px; cursor: pointer; transition: border-color .12s, transform .12s; }
+  .card[draggable=true] { cursor: grab; }
+  .card:hover { border-color: #3A4060; border-left-color: inherit; }
+  .card.quente { border-left-color: var(--warn); }
+  .card.venc { border-left-color: var(--critical); }
+  .card.arrastando { opacity: .35; }
+  .card .l1 { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .card .n { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .card .valor { font-size: 13px; font-weight: 600; color: var(--good); white-space: nowrap; }
   .card .d { font-size: 13px; color: var(--text-secondary); margin-top: 3px; }
   .card .t { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; font-size: 11px; }
+  .card .rod { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; font-size: 12px; color: var(--text-secondary); }
+  .card .rod .orig { display: flex; align-items: center; gap: 6px; min-width: 0; flex: 1; }
+  .card .rod .idade { white-space: nowrap; margin: 0 8px; }
+  .card .rod .orig i { width: 7px; height: 7px; border-radius: 50%; flex: none; background: var(--oc, #6B7280); }
+  .card .rod .orig b { font-weight: 400; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .av { width: 24px; height: 24px; border-radius: 50%; background: #2A2F45; color: var(--text-primary); font-size: 10px; font-weight: 600; display: grid; place-items: center; flex: none; }
+  .atual { font-size: 12px; color: var(--text-secondary); }
   .tag { border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; color: var(--text-secondary); }
   .tag.quente { border-color: var(--warn); color: var(--warn); }
   .tag.venc { border-color: var(--critical); color: var(--critical); }
@@ -64,7 +92,7 @@
   a.wa { color: #fff; background: #1f8f4e; border-radius: 8px; padding: 9px 14px; text-decoration: none; font-size: 14px; }
   .aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #F2F3F8; color: #07080C; padding: 10px 16px; border-radius: 8px; font-size: 14px; display: none; z-index: 20; }
   .erro { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
-  @media (max-width: 640px) { header .allv { height: 30px; } header h1 { font-size: 19px; } .form { grid-template-columns: 1fr; } .quadro { grid-auto-columns: 85vw; } }
+  @media (max-width: 640px) { header .allv { height: 30px; } header h1 { font-size: 19px; } .form { grid-template-columns: 1fr; } .quadro { grid-template-columns: repeat(7, 82vw); height: auto; } .kpis { grid-template-columns: 1fr 1fr; } }
   .login { max-width: 360px; margin: 60px auto; background: #11131B; border: 1px solid #232737; border-radius: 14px; padding: 26px; }
   .login h2 { margin: 0 0 6px; font-family: "Archivo", sans-serif; }
   .login .sub { color: #9CA3BF; font-size: 14px; margin: 0 0 14px; }
@@ -92,6 +120,7 @@
   <div class="sub" id="previaMuse" style="margin-top:8px"></div>
   <div class="acoes"><button value="cancel">Cancelar</button><button class="prim" id="btnImportar" value="ok" disabled>Importar</button></div>
 </form></dialog>
+<dialog id="dlgRapido"><form method="dialog" class="dlg" id="formRapido"></form></dialog>
 <div class="aviso" id="aviso"></div>
 
 <script src="/assets/acesso.js"></script>
@@ -109,6 +138,9 @@ const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL",
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const qs = new URLSearchParams(location.search);
 const DEMO = qs.has("demo");
+const COR_ETAPA = { "1 Lead": "#6B7280", "2 Atendido": "#8EA0FF", "3 Qualificado (mandou foto)": "#3D5CFF", "4 Orçamento enviado": "#e3a008", "5 Fechado": "#3fb950", "6 Entregue e pago": "#2ea043", "Perdido": "#f06262" };
+const COR_ORIGEM = o => /^Anúncio/.test(o) ? "#3D5CFF" : /Marketplace|OLX|orgânico/.test(o) ? "#3fb950" : /Indicação|Cliente antigo|Passou/.test(o) ? "#e3a008" : "#6B7280";
+let ARRASTANDO = null, FILTRO = "todos", ATUALIZADO = null;
 let LEADS = [], PODE = false, USUARIO = null, BUSCA = "", VER_PERDIDOS = false;
 
 const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
@@ -130,13 +162,14 @@ function demoLeads() {
     followup: i === 4 || i === 5 ? new Date(Date.now() - 864e5).toISOString().slice(0, 10) : "" }));
 }
 
-async function carregar() {
+async function carregar(silencioso) {
+  if (DEMO && silencioso) return;
   if (DEMO) { LEADS = demoLeads(); PODE = true; marca({ nome: qs.get("nome") || "JRM Reformadora" }); return render(); }
   if (!Acesso.temCodigo()) return Acesso.telaLogin();
   try {
     const j = await Acesso.api("/api/leads");
-    LEADS = j.leads; PODE = j.podeEditar; USUARIO = j.usuario; marca(j.cliente); Acesso.mostrarUsuario(j.usuario); render();
-  } catch (e) { if (e.login) return; document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
+    LEADS = j.leads; PODE = j.podeEditar; USUARIO = j.usuario; ATUALIZADO = new Date(); marca(j.cliente); Acesso.mostrarUsuario(j.usuario); render();
+  } catch (e) { if (e.login || silencioso) return; document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
 }
 
 function marca(c) {
@@ -151,44 +184,141 @@ async function gravar(leads) {
   try {
     await Acesso.api("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads }) });
   } catch (e) { if (!e.login) aviso(e.message || "Não foi possível salvar"); return false; }
-  await carregar(); return true;
+  await carregar(true); return true;
 }
 
+const vencido = l => !!l.followup && l.etapa === "4 Orçamento enviado" && l.followup <= hojeISO();
+const ehQuente = l => l.cliente === "Empresa" || Number(l.qtd) >= 5;
+const iniciais = n => String(n || "?").trim() === "IA" ? "IA" : String(n || "?").trim().split(/\s+/).map(x => x[0]).slice(0, 2).join("").toUpperCase();
+
 function cartao(l) {
-  const venc = l.followup && l.etapa === "4 Orçamento enviado" && l.followup <= hojeISO();
-  const quente = l.cliente === "Empresa" || Number(l.qtd) >= 5;
-  const valor = l.valorFechado || l.valorOrcamento;
+  const venc = vencido(l), quente = ehQuente(l);
+  const valor = Number(l.valorFechado) || Number(l.valorOrcamento) || 0;
   const desc = [l.cidade, [l.qtd, l.cadeiras].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
-  return '<div class="card" data-l="' + l.linha + '"><div class="n">' + esc(l.nome || "(sem nome)") + "</div>" +
-    '<div class="d">' + esc(desc || l.interesse || "") + "</div>" +
-    '<div class="t">' + (venc ? '<span class="tag venc">follow-up vencido</span>' : "") + (quente ? '<span class="tag quente">quente</span>' : "") +
-    (valor ? '<span class="tag val">' + BRL.format(valor) + "</span>" : "") + (l.origem ? '<span class="tag">' + esc(l.origem) + "</span>" : "") +
-    '<span class="tag">' + (dias(l.dataEntrada) ? dias(l.dataEntrada) + "d" : "hoje") + "</span>" + (l.atendente ? '<span class="tag">' + esc(l.atendente) + "</span>" : "") + "</div></div>";
+  const idade = dias(l.dataEntrada);
+  const tags = (venc ? '<span class="tag venc">follow-up vencido</span>' : "") + (quente ? '<span class="tag quente">quente</span>' : "") +
+    (l.etapa === PERDIDO && l.motivo ? '<span class="tag">' + esc(l.motivo) + "</span>" : "");
+  return '<div class="card' + (venc ? " venc" : quente ? " quente" : "") + '" data-l="' + l.linha + '"' + (PODE ? ' draggable="true"' : "") + ">" +
+    '<div class="l1"><div class="n">' + esc(l.nome || "(sem nome)") + "</div>" + (valor ? '<div class="valor">' + BRL.format(valor) + "</div>" : "") + "</div>" +
+    '<div class="d">' + esc(desc || l.interesse || "Sem detalhes ainda") + "</div>" +
+    (tags ? '<div class="t">' + tags + "</div>" : "") +
+    '<div class="rod"><span class="orig" style="--oc:' + COR_ORIGEM(l.origem || "") + '"><i></i><b>' + esc(l.origem || "Origem não informada") + '</b></span><span class="idade">' + (idade ? idade + "d" : "hoje") + "</span>" +
+    (l.atendente ? '<span class="av" title="' + esc(l.atendente) + '">' + esc(iniciais(l.atendente)) + "</span>" : "") + "</div></div>";
+}
+
+function filtrar() {
+  const b = BUSCA.toLowerCase();
+  return LEADS.filter(l => (!b || [l.nome, l.whatsapp, l.cidade, l.cadeiras, l.obs].join(" ").toLowerCase().includes(b)) &&
+    (FILTRO === "todos" || (FILTRO === "vencidos" && vencido(l)) || (FILTRO === "quentes" && ehQuente(l)) || (FILTRO === "meus" && USUARIO && l.atendente === USUARIO.nome)));
+}
+
+function indicadores() {
+  const mes = hojeISO().slice(0, 7), semana = new Date(Date.now() - 7 * 864e5).toISOString().slice(0, 10);
+  const orc = LEADS.filter(l => l.etapa === "4 Orçamento enviado");
+  const fech = LEADS.filter(l => /^[56] /.test(l.etapa || "") && String(l.dataFechamento || "").slice(0, 7) === mes);
+  const venc = LEADS.filter(vencido).length;
+  const kpi = (r, v, c, extra) => '<div class="kpi' + (extra || "") + '"><div class="r">' + r + '</div><div class="v">' + v + '</div><div class="c">' + c + "</div></div>";
+  return '<div class="kpis">' +
+    kpi("Novos leads em 7 dias", LEADS.filter(l => String(l.dataEntrada || "") >= semana).length, "entraram no funil") +
+    kpi("Em negociação", BRL.format(orc.reduce((s, l) => s + (Number(l.valorOrcamento) || 0), 0)), orc.length + " orçamento(s) aguardando resposta") +
+    '<button class="kpi' + (venc ? " alerta" : "") + '" id="kpiVenc"><div class="r">Follow-ups vencidos</div><div class="v">' + venc + '</div><div class="c">' + (venc ? "clique para ver quem retomar hoje" : "tudo em dia") + "</div></button>" +
+    kpi("Fechado no mês", BRL.format(fech.reduce((s, l) => s + (Number(l.valorFechado) || 0), 0)), fech.length + " venda(s)") +
+    "</div>";
 }
 
 function render() {
-  const b = BUSCA.toLowerCase();
-  const vis = LEADS.filter(l => !b || [l.nome, l.whatsapp, l.cidade, l.cadeiras, l.obs].join(" ").toLowerCase().includes(b));
-  const cols = ETAPAS.concat(VER_PERDIDOS ? [PERDIDO] : []);
-  const venc = LEADS.filter(l => l.followup && l.etapa === "4 Orçamento enviado" && l.followup <= hojeISO()).length;
-  document.getElementById("app").innerHTML =
+  const vis = filtrar();
+  const meus = USUARIO && LISTAS.atendente.includes(USUARIO.nome);
+  const chip = (k, n) => '<button class="chip" data-f="' + k + '" aria-pressed="' + (FILTRO === k) + '">' + n + "</button>";
+  const colunas = ETAPAS.map(e => {
+    const itens = vis.filter(l => (l.etapa || "1 Lead") === e).sort((x, y) => (vencido(y) - vencido(x)) || String(y.dataEntrada).localeCompare(String(x.dataEntrada)));
+    const soma = itens.reduce((s, l) => s + (Number(l.valorFechado) || Number(l.valorOrcamento) || 0), 0);
+    return '<section class="col" data-e="' + esc(e) + '" style="--c:' + COR_ETAPA[e] + '"><div class="cab"><h2>' + esc(e.replace(/^\d /, "").replace(" (mandou foto)", " (foto)")) + "<span>" + itens.length + "</span></h2>" +
+      '<div class="soma">' + (soma ? BRL.format(soma) : "") + '</div></div><div class="lista">' +
+      (itens.length ? itens.map(cartao).join("") : '<div class="vazio">' + (PODE ? "Arraste um lead para cá." : "Nenhum lead aqui.") + "</div>") + "</div></section>";
+  });
+  const perdidos = vis.filter(l => l.etapa === PERDIDO);
+  colunas.push('<section class="col perdido" data-e="' + PERDIDO + '" style="--c:' + COR_ETAPA[PERDIDO] + '"><div class="cab"><h2>Perdido<span>' + perdidos.length + "</span></h2>" +
+    '<div class="soma"><button type="button" class="chip" id="chkPerdidos" style="padding:2px 8px;font-size:12px">' + (VER_PERDIDOS ? "Esconder" : "Mostrar") + "</button></div></div>" +
+    '<div class="lista">' + (VER_PERDIDOS ? perdidos.map(cartao).join("") || '<div class="vazio">Nenhum perdido.</div>' : (PODE ? '<div class="dica">Solte aqui para marcar como perdido</div>' : "")) + "</div></section>");
+
+  document.getElementById("app").innerHTML = indicadores() +
     '<div class="barra"><input type="search" id="busca" placeholder="Buscar por nome, telefone, cidade…" value="' + esc(BUSCA) + '">' +
+    '<div class="chips">' + chip("todos", "Todos") + (meus ? chip("meus", "Meus") : "") + chip("quentes", "Quentes") + chip("vencidos", "Follow-up vencido") + "</div>" +
     (PODE ? '<button class="prim" id="btnNovo">+ Novo lead</button><button id="btnMuse">Colar relatório do Muse</button>' : "") +
-    '<button id="btnAtualizar">Atualizar</button><label class="chk"><input type="checkbox" id="chkPerdidos"' + (VER_PERDIDOS ? " checked" : "") + "> Mostrar perdidos</label>" +
-    '<span class="resumo">' + LEADS.length + " leads" + (venc ? " · <b style='color:var(--critical)'>" + venc + " follow-up(s) vencido(s)</b>" : "") + (DEMO ? " · dados de exemplo" : "") + "</span></div>" +
-    '<div class="quadro">' + cols.map(e => {
-      const itens = vis.filter(l => (l.etapa || "1 Lead") === e).sort((x, y) => String(y.dataEntrada).localeCompare(String(x.dataEntrada)));
-      const soma = itens.reduce((s, l) => s + (Number(l.valorFechado) || Number(l.valorOrcamento) || 0), 0);
-      return '<div class="col"><h2>' + esc(e.replace(/^\d /, "")) + "<span>" + itens.length + "</span></h2>" + (soma ? '<div class="soma">' + BRL.format(soma) + "</div>" : "") +
-        (itens.length ? itens.map(cartao).join("") : '<div class="vazio">Nenhum lead aqui.</div>') + "</div>";
-    }).join("") + "</div>";
+    '<span class="resumo">' + LEADS.length + " leads" + (DEMO ? " · dados de exemplo" : ATUALIZADO ? " · atualizado às " + ATUALIZADO.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" }) : "") +
+    ' <button id="btnAtualizar" title="Atualizar agora" style="padding:4px 9px">↻</button></span></div>' +
+    '<div class="quadro">' + colunas.join("") + "</div>";
+
   const busca = document.getElementById("busca");
   busca.oninput = () => { BUSCA = busca.value; const pos = busca.selectionStart; render(); const nb = document.getElementById("busca"); nb.focus(); nb.setSelectionRange(pos, pos); };
-  document.getElementById("btnAtualizar").onclick = carregar;
-  document.getElementById("chkPerdidos").onchange = e => { VER_PERDIDOS = e.target.checked; render(); };
+  document.getElementById("btnAtualizar").onclick = () => carregar();
+  document.getElementById("chkPerdidos").onclick = () => { VER_PERDIDOS = !VER_PERDIDOS; render(); };
+  document.getElementById("kpiVenc").onclick = () => { FILTRO = FILTRO === "vencidos" ? "todos" : "vencidos"; render(); };
+  document.querySelectorAll(".chip[data-f]").forEach(c => c.onclick = () => { FILTRO = c.dataset.f; render(); });
   if (PODE) { document.getElementById("btnNovo").onclick = () => abrir(null); document.getElementById("btnMuse").onclick = abrirMuse; }
-  document.querySelectorAll(".card").forEach(c => c.onclick = () => abrir(LEADS.find(l => String(l.linha) === c.dataset.l)));
+  document.querySelectorAll(".card").forEach(c => {
+    c.onclick = () => abrir(LEADS.find(l => String(l.linha) === c.dataset.l));
+    if (!PODE) return;
+    c.ondragstart = e => { ARRASTANDO = c.dataset.l; e.dataTransfer.effectAllowed = "move"; e.dataTransfer.setData("text/plain", c.dataset.l); requestAnimationFrame(() => c.classList.add("arrastando")); };
+    c.ondragend = () => { ARRASTANDO = null; c.classList.remove("arrastando"); document.querySelectorAll(".col.alvo").forEach(x => x.classList.remove("alvo")); };
+  });
+  if (PODE) document.querySelectorAll(".col").forEach(col => {
+    col.ondragover = e => { if (!ARRASTANDO) return; e.preventDefault(); e.dataTransfer.dropEffect = "move"; col.classList.add("alvo"); };
+    col.ondragleave = e => { if (!col.contains(e.relatedTarget)) col.classList.remove("alvo"); };
+    col.ondrop = e => { e.preventDefault(); col.classList.remove("alvo"); const id = e.dataTransfer.getData("text/plain") || ARRASTANDO; ARRASTANDO = null; mover(id, col.dataset.e); };
+  });
 }
+
+// Arrastar: muda a etapa na hora e grava. Para Perdido, Orçamento e Fechado pergunta só o que falta.
+function mover(id, etapa) {
+  const l = LEADS.find(x => String(x.linha) === String(id));
+  if (!l || !etapa || l.etapa === etapa) return;
+  if (etapa === PERDIDO) return rapido(l, etapa, "motivo");
+  if (/^[56] /.test(etapa) && !l.valorFechado) return rapido(l, etapa, "valorFechado");
+  if (/^4 /.test(etapa) && !l.valorOrcamento) return rapido(l, etapa, "valorOrcamento");
+  aplicarMovimento(l, { etapa });
+}
+
+async function aplicarMovimento(l, mudanca) {
+  const antes = Object.assign({}, l);
+  Object.assign(l, mudanca);
+  if (mudanca.etapa === "4 Orçamento enviado" && !l.dataOrcamento) l.dataOrcamento = hojeISO();
+  if (/^[56] /.test(mudanca.etapa || "") && !l.dataFechamento) l.dataFechamento = hojeISO();
+  render();
+  aviso((l.nome || "Lead") + " → " + mudanca.etapa.replace(/^\d /, ""));
+  if (DEMO) return;
+  const ok = await gravar([Object.assign({ linha: l.linha }, mudanca)]);
+  if (!ok) { Object.assign(l, antes); render(); }
+}
+
+function rapido(l, etapa, campoNome) {
+  const f = document.getElementById("formRapido"), dlg = document.getElementById("dlgRapido");
+  const titulos = { motivo: "Por que perdemos " + (l.nome || "este lead") + "?", valorFechado: "Quanto fechou com " + (l.nome || "este cliente") + "?", valorOrcamento: "Valor do orçamento para " + (l.nome || "este cliente") };
+  const entrada = campoNome === "motivo"
+    ? '<select name="motivo" required><option value="">Escolha o motivo</option>' + LISTAS.motivo.map(m => "<option>" + esc(m) + "</option>").join("") + "</select>"
+    : '<input name="' + campoNome + '" type="number" min="0" step="1" placeholder="R$" ' + (campoNome === "valorFechado" ? 'value="' + esc(l.valorOrcamento || "") + '"' : "") + ">";
+  f.innerHTML = "<h3>" + esc(titulos[campoNome]) + "</h3>" +
+    '<div class="sub">Movendo para <b>' + esc(etapa.replace(/^\d /, "")) + "</b>." + (campoNome === "motivo" ? "" : " Pode deixar em branco e preencher depois.") + "</div>" + entrada +
+    '<div class="acoes"><button value="cancel" formnovalidate>Cancelar</button><button class="prim" value="ok">Confirmar</button></div>';
+  dlg.onclose = () => {
+    if (dlg.returnValue !== "ok") return;
+    const v = f.querySelector("[name]").value;
+    const mudanca = { etapa };
+    if (v) mudanca[campoNome] = v;
+    aplicarMovimento(l, mudanca);
+  };
+  dlg.returnValue = "";
+  dlg.showModal();
+  f.querySelector("[name]").focus();
+}
+
+// Atualiza sozinho a cada minuto, sem atrapalhar quem está editando
+setInterval(() => {
+  if (document.hidden || ARRASTANDO || document.querySelector("dialog[open]") || document.activeElement && document.activeElement.id === "busca") return;
+  carregar(true);
+}, 60000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && ATUALIZADO && Date.now() - ATUALIZADO > 60000) carregar(true); });
 
 function campo(nome, rot, tipo, v, extra) {
   const ro = PODE ? "" : " disabled";
