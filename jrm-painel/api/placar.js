@@ -41,7 +41,7 @@ module.exports = async (req, res) => {
     res.status(500).json({ erro: "Painel sem configuração. Defina PLANILHA_CSV_URL no Vercel." });
     return;
   }
-  const usuario = quem(req);
+  const usuario = await quem(req);
   if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
 
   try {
