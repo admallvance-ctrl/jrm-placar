@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Placar comercial · Grupo Allvance</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700;800;900&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --bg: #07080C;
+    --surface-1: #12141C;
+    --border: #232737;
+    --text-primary: #F2F3F8;
+    --text-secondary: #9CA3BF;
+    --grid: #1E2231;
+    --brand: #000000;
+    --brand-2: #3D5CFF;
+    --series-1: #6f86ff;
+    --series-2: #e76624;
+    --good: #3fb950;
+    --critical: #f06262;
+    --hero: #8EA0FF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: 'IBM Plex Sans', Arial, sans-serif; background: var(--bg); color: var(--text-primary); }
+  .topo { background: var(--brand); color: #fff; border-bottom: 6px solid var(--brand-2); }
+  header { padding: 18px 20px; max-width: 1100px; margin: 0 auto; display: flex; align-items: center; gap: 18px; }
+  header .allv { height: 46px; width: auto; flex: none; }
+  header .txt { flex: 1; min-width: 0; }
+  header .eyebrow { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: #B9C3F2; }
+  header h1 { margin: 2px 0 0; font-family: 'Archivo', sans-serif; font-weight: 900; font-size: 26px; line-height: 1.1; }
+  header p { margin: 4px 0 0; color: #DCE2FB; font-size: 14px; }
+  header .cli { width: 64px; height: 64px; border-radius: 32px; background: #fff; object-fit: contain; flex: none; display: none; }
+  h2, .kpi .val { font-family: 'Archivo', sans-serif; }
+  @media (max-width: 560px) { header .allv { height: 32px; } header h1 { font-size: 20px; } header .cli { width: 48px; height: 48px; } }
+  main { max-width: 1100px; margin: 0 auto; padding: 8px 20px 40px; }
+  .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
+  .filtros button { font-family: inherit; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary);
+    padding: 8px 14px; border-radius: 999px; font-size: 14px; cursor: pointer; }
+  .filtros button[aria-pressed="true"] { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
+  .periodo { color: var(--text-secondary); font-size: 13px; align-self: center; margin-left: 4px; }
+  .grid { display: grid; gap: 12px; }
+  .kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+  .kpi .rot { font-size: 13px; color: var(--text-secondary); }
+  .kpi .val { font-size: 28px; font-weight: bold; margin-top: 6px; }
+  .kpi .comp { font-size: 12px; color: var(--text-secondary); margin-top: 4px; }
+  .kpi.hero .val { color: var(--hero); }
+  .duas { grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); margin-top: 12px; }
+  h2 { font-size: 16px; margin: 0 0 4px; }
+  .sub { font-size: 13px; color: var(--text-secondary); margin: 0 0 14px; }
+  .funil .linha { display: grid; grid-template-columns: 170px 1fr 56px; align-items: center; gap: 10px; margin: 6px 0; font-size: 14px; }
+  .funil .barra { height: 26px; background: var(--series-1); border-radius: 0 4px 4px 0; min-width: 2px; }
+  .funil .num { text-align: right; font-weight: bold; }
+  .funil .taxa { grid-column: 2 / 4; font-size: 12px; color: var(--text-secondary); margin: -2px 0 2px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th, td { padding: 8px 6px; border-bottom: 1px solid var(--grid); text-align: right; }
+  th:first-child, td:first-child { text-align: left; }
+  th { font-weight: normal; color: var(--text-secondary); font-size: 12px; }
+  .alerta { display: none; margin-top: 12px; border-left: 4px solid var(--critical); }
+  .alerta.on { display: block; }
+  .alerta strong { color: var(--critical); }
+  .legenda { display: flex; gap: 16px; font-size: 13px; color: var(--text-secondary); margin-bottom: 6px; }
+  .legenda span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; background: var(--c); vertical-align: -1px; }
+  svg text { fill: var(--text-secondary); font-size: 11px; font-family: Arial, sans-serif; }
+  .tip { position: fixed; pointer-events: none; background: #F2F3F8; color: #07080C; font-size: 12px;
+    padding: 6px 8px; border-radius: 6px; display: none; white-space: nowrap; z-index: 9; }
+  .erro { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
+  footer { color: var(--text-secondary); font-size: 12px; margin-top: 20px; }
+</style>
+</head>
+<body>
+<div class="topo"><header>
+  <img class="allv" src="/assets/allvance.svg" alt="Grupo Allvance">
+  <div class="txt">
+    <div class="eyebrow">Placar comercial</div>
+    <h1 id="cliente">&nbsp;</h1>
+    <p>Do lead à venda: quanto entrou, quanto virou orçamento, quanto fechou e quanto custou.</p>
+  </div>
+  <img class="cli" id="logoCliente" alt="">
+</header></div>
+<main id="app"><p class="erro">Carregando…</p></main>
+<div class="tip" id="tip"></div>
+
+<script>
+const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
+const INT = new Intl.NumberFormat("pt-BR");
+const PCT = v => (v * 100).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "%";
+const X = v => v.toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + "x";
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const dataBR = s => s ? s.split("-").reverse().join("/") : "";
+const NOMES = { semana: "Esta semana", anterior: "Semana anterior", mes: "Mês atual", total: "Desde o início" };
+let DADOS = null, PER = "semana";
+
+function demo() {
+  const base = { origemLeads: { "Anúncio Meta": 21, "Anúncio Google": 6, "Site": 3, "Indicação": 2, "Cliente antigo": 1, "Passou na loja": 0, "Outro": 1 },
+    origemVendas: { "Anúncio Meta": 5, "Anúncio Google": 1, "Site": 1, "Indicação": 1, "Cliente antigo": 0, "Passou na loja": 0, "Outro": 0 },
+    atendentes: { IA: { leads: 19, vendas: 0 }, Daniel: { leads: 12, vendas: 6 }, William: { leads: 3, vendas: 2 } },
+    motivos: { "Preço": 4, "Sumiu (sem resposta)": 7, "Fechou com concorrente": 1, "Só pesquisando": 3, "Fora da região": 1, "Serviço que não fazemos": 0, "Outro": 0 },
+    inicio: "2026-12-14", fim: "2026-12-20", leads: 34, atendidos: 31, qualificados: 22, orcamentos: 19, fechados: 8, entregues: 5, perdidos: 16,
+    conv_atendimento: 31/34, conv_qualificacao: 22/31, conv_orcamento: 19/22, conv_fechamento: 8/19, conv_total: 8/34,
+    faturamento: 6240, vendas: 8, ticket: 780, investimento: 900, cpl: 900/34, cpv: 112.5, retorno: 6240/900, dias_orcamento: 0.6, followups: 3 };
+  const ant = JSON.parse(JSON.stringify(base));
+  Object.assign(ant, { inicio: "2026-12-07", fim: "2026-12-13", leads: 27, atendidos: 23, qualificados: 15, orcamentos: 12, fechados: 4, entregues: 4, faturamento: 3100, vendas: 4, ticket: 775, investimento: 850, cpl: 850/27, cpv: 212.5, retorno: 3100/850 });
+  const h = []; const L = [9, 12, 10, 15, 14, 18, 17, 21, 19, 24, 27, 34], F = [1, 2, 2, 3, 2, 4, 3, 5, 4, 5, 4, 8];
+  for (let i = 0; i < 12; i++) { const d = new Date(2026, 8, 28 + 7 * i); h.push({ semana: d.toISOString().slice(0, 10), leads: L[i], fechados: F[i], faturamento: F[i] * 760, investimento: 600 + i * 30 }); }
+  const qs = new URLSearchParams(location.search);
+  return { demo: true, cliente: { nome: qs.get("nome") || "JRM Reformadora", logo: qs.get("logo") || "" }, periodos: { semana: base, anterior: ant, mes: base, total: base }, historico: h, atualizadoEm: new Date().toISOString() };
+}
+
+async function carregar() {
+  const qs = new URLSearchParams(location.search);
+  if (qs.has("demo")) { DADOS = demo(); return render(); }
+  try {
+    const r = await fetch("/api/placar?k=" + encodeURIComponent(qs.get("k") || ""));
+    const j = await r.json();
+    if (!r.ok) throw new Error(j.erro || "Erro ao carregar");
+    DADOS = j; render();
+  } catch (e) {
+    document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>";
+  }
+}
+
+function comp(atual, ant, fmt, menorMelhor) {
+  if (PER !== "semana" || ant == null) return "";
+  if (!ant && !atual) return "igual à semana anterior";
+  const d = atual - ant;
+  if (Math.abs(d) < 1e-9) return "igual à semana anterior";
+  const sobe = d > 0, bom = menorMelhor ? !sobe : sobe;
+  return '<span style="color:var(' + (bom ? "--good" : "--critical") + ')">' + (sobe ? "▲ " : "▼ ") + fmt(Math.abs(d)) + "</span> vs semana anterior";
+}
+
+function marca() {
+  const c = DADOS.cliente || {};
+  document.getElementById("cliente").textContent = c.nome || "Cliente";
+  document.title = "Placar comercial · " + (c.nome || "Grupo Allvance");
+  const img = document.getElementById("logoCliente");
+  if (c.logo && /^(https:\/\/|\/)/.test(c.logo)) { img.src = c.logo; img.alt = c.nome || ""; img.style.display = "block"; }
+}
+
+function render() {
+  marca();
+  const p = DADOS.periodos[PER], a = DADOS.periodos.anterior;
+  const kpi = (rot, val, c, hero) => '<div class="card kpi' + (hero ? " hero" : "") + '"><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="comp">' + (c || "&nbsp;") + "</div></div>";
+  const etapas = [["Leads", "leads"], ["Atendidos", "atendidos"], ["Qualificados (com foto)", "qualificados"], ["Orçamentos enviados", "orcamentos"], ["Fechados", "fechados"], ["Entregues e pagos", "entregues"]];
+  const taxas = { atendidos: ["conv_atendimento", "dos leads foram atendidos"], qualificados: ["conv_qualificacao", "dos atendidos mandaram foto ou pedido"], orcamentos: ["conv_orcamento", "dos qualificados receberam orçamento"], fechados: ["conv_fechamento", "dos orçamentos fecharam"] };
+  const max = Math.max(1, p.leads);
+  const funil = etapas.map(([n, k]) => {
+    const t = taxas[k] ? '<div></div><div class="taxa">↓ ' + PCT(p[taxas[k][0]] || 0) + " " + taxas[k][1] + "</div>" : "";
+    return t + '<div class="linha"><div>' + n + '</div><div class="barra" style="width:' + (100 * (p[k] || 0) / max) + '%"></div><div class="num">' + INT.format(p[k] || 0) + "</div></div>";
+  }).join("");
+
+  const tabela = (titulo, cab, linhas) => '<table><thead><tr><th>' + titulo + "</th>" + cab.map(c => "<th>" + c + "</th>").join("") + "</tr></thead><tbody>" +
+    linhas.map(l => "<tr>" + l.map((c, i) => "<td>" + (i ? c : esc(c)) + "</td>").join("") + "</tr>").join("") + "</tbody></table>";
+  const origens = Object.keys(p.origemLeads).filter(o => p.origemLeads[o] || p.origemVendas[o])
+    .sort((x, y) => p.origemLeads[y] - p.origemLeads[x])
+    .map(o => [o, INT.format(p.origemLeads[o]), INT.format(p.origemVendas[o] || 0), p.origemLeads[o] ? PCT((p.origemVendas[o] || 0) / p.origemLeads[o]) : "–"]);
+  const atend = Object.entries(p.atendentes).map(([n, v]) => [n, INT.format(v.leads || 0), INT.format(v.vendas || 0)]);
+  const motivos = Object.entries(p.motivos).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).map(([n, v]) => [n, INT.format(v)]);
+  const periodo = PER === "total" ? "todo o histórico" : dataBR(p.inicio) + " a " + dataBR(p.fim);
+
+  document.getElementById("app").innerHTML =
+    '<div class="filtros">' + Object.entries(NOMES).map(([k, n]) => '<button data-p="' + k + '" aria-pressed="' + (k === PER) + '">' + n + "</button>").join("") +
+    '<span class="periodo">' + periodo + (DADOS.demo ? " · dados de exemplo" : "") + "</span></div>" +
+    '<div class="grid kpis">' +
+      kpi("Faturamento fechado", BRL.format(p.faturamento), comp(p.faturamento, a.faturamento, BRL.format), true) +
+      kpi("Investimento em mídia", BRL.format(p.investimento), "") +
+      kpi("Retorno sobre a mídia", p.investimento ? X(p.retorno) : "–", p.investimento ? "cada R$1 investido virou " + BRL.format(p.retorno).replace(",00", "") : "") +
+      kpi("Vendas fechadas", INT.format(p.vendas), comp(p.vendas, a.vendas, INT.format)) +
+      kpi("Ticket médio", BRL.format(p.ticket), "") +
+      kpi("Custo por venda", p.vendas ? BRL.format(p.cpv) : "–", p.vendas ? comp(p.cpv, a.cpv, BRL.format, true) : "") +
+    "</div>" +
+    '<div class="card alerta' + (p.followups || DADOS.periodos.total.followups ? " on" : "") + '"><strong>' + INT.format(DADOS.periodos.total.followups || 0) +
+      " orçamento(s) sem resposta com follow-up vencido.</strong> Retomar hoje pelo WhatsApp.</div>" +
+    '<div class="grid duas">' +
+      '<div class="card funil"><h2>Funil de vendas</h2><p class="sub">Leads que entraram no período e até onde chegaram. Conversão total: <strong>' + PCT(p.conv_total || 0) + "</strong></p>" + funil +
+        '<p class="sub" style="margin-top:12px">Orçamento sai em média ' + (p.dias_orcamento || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " dia(s) após a entrada do lead. Perdidos no período: " + INT.format(p.perdidos || 0) + ".</p></div>" +
+      '<div class="card"><h2>Leads e vendas por semana</h2><p class="sub">Últimas 12 semanas, pela data de entrada do lead.</p>' +
+        '<div class="legenda"><span style="--c:var(--series-1)">Leads</span><span style="--c:var(--series-2)">Fechados</span></div><div id="g1"></div>' +
+        '<h2 style="margin-top:18px">Faturamento e investimento por semana</h2><p class="sub">Faturamento pela data de fechamento.</p>' +
+        '<div class="legenda"><span style="--c:var(--series-1)">Faturamento</span><span style="--c:var(--series-2)">Investimento</span></div><div id="g2"></div></div>' +
+    "</div>" +
+    '<div class="grid duas">' +
+      '<div class="card"><h2>De onde vêm os clientes</h2><p class="sub">Leads e vendas por origem no período.</p>' + (origens.length ? tabela("Origem", ["Leads", "Vendas", "Conversão"], origens) : '<p class="sub">Sem leads no período.</p>') + "</div>" +
+      '<div class="card"><h2>Atendimento</h2><p class="sub">Leads atendidos e vendas fechadas por quem atendeu.</p>' + tabela("Quem atendeu", ["Leads", "Vendas"], atend) +
+        '<h2 style="margin-top:18px">Por que perdemos</h2>' + (motivos.length ? tabela("Motivo", ["Leads"], motivos) : '<p class="sub">Nenhum lead perdido no período.</p>') + "</div>" +
+    "</div>" +
+    "<footer>Atualizado em " + new Date(DADOS.atualizadoEm).toLocaleString("pt-BR") + ". Os dados vêm da planilha de leads preenchida pela equipe comercial. Painel Grupo Allvance.</footer>";
+
+  document.querySelectorAll(".filtros button").forEach(b => b.onclick = () => { PER = b.dataset.p; render(); });
+  barras("g1", DADOS.historico, ["leads", "fechados"], INT.format);
+  barras("g2", DADOS.historico, ["faturamento", "investimento"], BRL.format);
+}
+
+// Barras agrupadas por semana, um eixo, tooltip por semana.
+function barras(id, h, chaves, fmt) {
+  const el = document.getElementById(id); if (!el) return;
+  const W = Math.max(320, el.clientWidth || 480), H = 190, m = { t: 8, r: 4, b: 22, l: 44 };
+  const iw = W - m.l - m.r, ih = H - m.t - m.b;
+  const max = Math.max(1, ...h.flatMap(d => chaves.map(k => d[k])));
+  const bruto = max / 4, mag = Math.pow(10, Math.floor(Math.log10(bruto)));
+  const passo = [1, 2, 2.5, 5, 10].map(f => f * mag).find(v => v >= bruto); const topo = passo * Math.ceil(max / passo);
+  const nt = Math.round(topo / passo);
+  const eixo = v => v >= 1000 ? (v / 1000).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " mil" : INT.format(v);
+  const y = v => m.t + ih - ih * v / topo;
+  const gw = iw / h.length, bw = Math.max(3, Math.min(14, (gw - 6) / 2 - 1));
+  const cores = ["var(--series-1)", "var(--series-2)"];
+  let s = '<svg width="' + W + '" height="' + H + '" role="img">';
+  for (let i = 0; i <= nt; i++) { const v = passo * i, yy = y(v);
+    s += '<line x1="' + m.l + '" x2="' + (W - m.r) + '" y1="' + yy + '" y2="' + yy + '" stroke="var(--grid)"/>' +
+      '<text x="' + (m.l - 6) + '" y="' + (yy + 4) + '" text-anchor="end">' + esc(eixo(v)) + "</text>"; }
+  h.forEach((d, i) => {
+    const x0 = m.l + gw * i + (gw - (2 * bw + 2)) / 2;
+    chaves.forEach((k, j) => { const v = d[k], top = y(v), hh = m.t + ih - top;
+      if (hh > 0) { const x = x0 + j * (bw + 2), r = Math.min(4, bw / 2, hh);
+        s += '<path fill="' + cores[j] + '" d="M' + x + "," + (m.t + ih) + "V" + (top + r) + "Q" + x + "," + top + " " + (x + r) + "," + top + "H" + (x + bw - r) + "Q" + (x + bw) + "," + top + " " + (x + bw) + "," + (top + r) + "V" + (m.t + ih) + 'Z"/>'; } });
+    if (i % 2 === h.length % 2 || h.length < 7) s += '<text x="' + (m.l + gw * i + gw / 2) + '" y="' + (H - 6) + '" text-anchor="middle">' + dataBR(d.semana).slice(0, 5) + "</text>";
+    s += '<rect x="' + (m.l + gw * i) + '" y="' + m.t + '" width="' + gw + '" height="' + ih + '" fill="transparent" data-i="' + i + '"/>';
+  });
+  el.innerHTML = s + "</svg>";
+  const tip = document.getElementById("tip");
+  el.querySelectorAll("rect[data-i]").forEach(r => {
+    r.onmousemove = e => { const d = h[+r.dataset.i];
+      tip.innerHTML = "Semana de " + dataBR(d.semana) + "<br>" + chaves.map(k => k[0].toUpperCase() + k.slice(1) + ": " + fmt(d[k])).join("<br>");
+      tip.style.display = "block"; tip.style.left = Math.min(e.clientX + 12, innerWidth - 180) + "px"; tip.style.top = (e.clientY + 12) + "px"; };
+    r.onmouseleave = () => tip.style.display = "none";
+  });
+}
+addEventListener("resize", () => DADOS && render());
+carregar();
+</script>
+</body>
+</html>
