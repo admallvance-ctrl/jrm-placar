@@ -47,7 +47,9 @@
   .filtros button[aria-pressed="true"] { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
   .periodo { color: var(--text-secondary); font-size: 13px; align-self: center; margin-left: 4px; }
   .grid { display: grid; gap: 12px; }
-  .kpis { grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .grupo-rot { font-size: 12px; letter-spacing: .12em; text-transform: uppercase; color: #8EA0FF; margin: 14px 2px 8px; }
+  @media (max-width: 760px) { .kpis { grid-template-columns: 1fr 1fr; } }
   .card { background: var(--surface-1); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
   .kpi .rot { font-size: 13px; color: var(--text-secondary); }
   .kpi .val { font-size: 28px; font-weight: bold; margin-top: 6px; }
@@ -162,7 +164,7 @@ function marca() {
 function render() {
   marca();
   const p = DADOS.periodos[PER], a = DADOS.periodos.anterior;
-  const kpi = (rot, val, c, hero) => '<div class="card kpi' + (hero ? " hero" : "") + '"><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="comp">' + (c || "&nbsp;") + "</div></div>";
+  const kpi = (rot, val, c, hero) => { c = String(c || "").replace(/^ · | · $/g, ""); return '<div class="card kpi' + (hero ? " hero" : "") + '"><div class="rot">' + rot + '</div><div class="val">' + val + '</div><div class="comp">' + (c || "&nbsp;") + "</div></div>"; };
   const etapas = [["Leads", "leads"], ["Atendidos", "atendidos"], ["Qualificados (com foto)", "qualificados"], ["Orçamentos enviados", "orcamentos"], ["Fechados", "fechados"], ["Entregues e pagos", "entregues"]];
   const taxas = { atendidos: ["conv_atendimento", "dos leads foram atendidos"], qualificados: ["conv_qualificacao", "dos atendidos mandaram foto ou pedido"], orcamentos: ["conv_orcamento", "dos qualificados receberam orçamento"], fechados: ["conv_fechamento", "dos orçamentos fecharam"] };
   const max = Math.max(1, p.leads);
@@ -187,13 +189,17 @@ function render() {
   document.getElementById("app").innerHTML =
     '<div class="filtros">' + Object.entries(NOMES).map(([k, n]) => '<button data-p="' + k + '" aria-pressed="' + (k === PER) + '">' + n + "</button>").join("") +
     '<span class="periodo">' + periodo + (DADOS.demo ? " · dados de exemplo" : "") + "</span></div>" +
-    '<div class="grid kpis">' +
-      kpi("Faturamento fechado", BRL.format(p.faturamento), comp(p.faturamento, a.faturamento, BRL.format), true) +
-      kpi("Investimento em mídia", BRL.format(p.investimento), "") +
-      kpi("Retorno sobre a mídia", p.investimento ? X(p.retorno) : "–", p.investimento ? "cada R$1 investido virou " + BRL.format(p.retorno).replace(",00", "") : "") +
-      kpi("Vendas fechadas", INT.format(p.vendas), comp(p.vendas, a.vendas, INT.format)) +
-      kpi("Ticket médio", BRL.format(p.ticket), "") +
-      kpi("Custo por venda", p.vendas ? BRL.format(p.cpv) : "–", p.vendas ? comp(p.cpv, a.cpv, BRL.format, true) : "") +
+    '<div class="grupo-rot">Dinheiro</div><div class="grid kpis">' +
+      kpi("Faturamento fechado", BRL.format(p.faturamento), (p.vendas ? INT.format(p.vendas) + " venda(s) · " : "") + comp(p.faturamento, a.faturamento, BRL.format), true) +
+      kpi("Investimento", BRL.format(p.investimento), "mídia e outros custos lançados") +
+      kpi("ROAS", p.investimento ? X(p.retorno) : "–", p.investimento ? "cada R$1 investido virou " + BRL.format(p.retorno).replace(",00", "") : "lance o investimento da semana") +
+      kpi("CAC", p.vendas && p.investimento ? BRL.format(p.cpv) : "–", p.vendas && p.investimento ? "investimento ÷ vendas · " + comp(p.cpv, a.cpv, BRL.format, true) : "custo para conquistar 1 cliente") +
+    "</div>" +
+    '<div class="grupo-rot">Eficiência comercial</div><div class="grid kpis">' +
+      kpi("Taxa de qualificação", p.leads ? PCT(p.qualificados / p.leads) : "–", p.leads ? INT.format(p.qualificados) + " de " + INT.format(p.leads) + " leads mandaram foto ou pedido" : "") +
+      kpi("Taxa de conversão", p.leads ? PCT(p.conv_total || 0) : "–", p.leads ? INT.format(p.fechados) + " de " + INT.format(p.leads) + " leads viraram venda" : "") +
+      kpi("Ticket médio", p.vendas ? BRL.format(p.ticket) : "–", p.vendas ? "faturamento ÷ vendas" : "") +
+      kpi("CPL", p.leads && p.investimento ? BRL.format(p.cpl) : "–", p.leads && p.investimento ? "custo por lead · " + comp(p.cpl, a.cpl, BRL.format, true) : "custo por lead") +
     "</div>" +
     '<div class="card alerta' + (p.followups || DADOS.periodos.total.followups ? " on" : "") + '"><strong>' + INT.format(DADOS.periodos.total.followups || 0) +
       " orçamento(s) sem resposta com follow-up vencido.</strong> Retomar hoje pelo WhatsApp.</div>" +
