@@ -10,7 +10,15 @@
  * 4. Copie a URL do app da Web (termina em /exec) e coloque no Vercel em APPS_SCRIPT_URL.
  */
 const TOKEN = 'TROQUE-POR-UMA-SENHA-LONGA';
+const PLANILHA_ID = '1STmhCiySMCFteKh1liWbmTFCal3ftlHkW0OCYtBIufk'; // ID da planilha "JRM - Placar comercial"
 const ABA = 'Leads';
+// Abre sempre a planilha do placar pelo ID, mesmo se o script tiver sido criado fora dela.
+function planilha() { return PLANILHA_ID ? SpreadsheetApp.openById(PLANILHA_ID) : SpreadsheetApp.getActive(); }
+function aba(nome) {
+  const sh = planilha().getSheetByName(nome);
+  if (!sh) throw new Error('Aba "' + nome + '" não encontrada na planilha ' + planilha().getName());
+  return sh;
+}
 const TZ = 'America/Sao_Paulo';
 
 // Colunas que o painel pode gravar (as colunas cinza, com fórmula, ficam de fora).
@@ -66,7 +74,7 @@ function hoje() {
 }
 
 function listar() {
-  const sh = SpreadsheetApp.getActive().getSheetByName(ABA);
+  const sh = aba(ABA);
   const m = mapaColunas(sh);
   const n = sh.getLastRow() - 1;
   if (n < 1) return { leads: [] };
@@ -96,7 +104,7 @@ function gravar(dados) {
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);
   try {
-    const sh = SpreadsheetApp.getActive().getSheetByName(ABA);
+    const sh = aba(ABA);
     const m = mapaColunas(sh);
     const lista = dados.leads || [dados.lead];
     const feitos = [];
@@ -160,7 +168,7 @@ const META_VERSAO = 'v24.0'; // se a Meta desativar esta versão, troque pela ma
 
 function atualizarMeta() {
   if (!META_TOKEN || !META_CONTA) throw new Error('Preencha META_TOKEN e META_CONTA.');
-  const sh = SpreadsheetApp.getActive().getSheetByName('Investimento');
+  const sh = aba('Investimento');
   const cab = sh.getRange(1, 1, 1, sh.getLastColumn()).getValues()[0];
   const colMeta = cab.indexOf('Meta Ads (R$)') + 1;
   let colConv = cab.indexOf('Conversas iniciadas (Meta)') + 1;
