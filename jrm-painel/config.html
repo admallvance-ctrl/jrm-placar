@@ -162,7 +162,7 @@ const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&a
 const PAPEL = { admin: "Administrador", edita: "Vendedor (edita)", ver: "Só visualiza" };
 let C = null;
 
-const INSTR_MUSE = `Sempre que um novo cliente falar com a JRM no WhatsApp e você terminar o pré-atendimento, adicione UMA linha na planilha "JRM - Entrada Muse", aba "Entrada Muse", com: Data (dd/mm/aaaa), Nome, WhatsApp (só números com DDD), Origem (Anúncio Meta, Anúncio Google, Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico, Indicação, Cliente antigo ou Outro), Interesse (Reforma, Compra, Troca de usada), Cadeiras (tipo), Qtd, Empresa ou pessoa, Cidade, Etapa (1 Lead, 2 Atendido ou 3 Qualificado (mandou foto)) e Resumo da conversa em uma frase. Deixe a coluna Importado em branco. Não repita um cliente que já está na planilha.`;
+const INSTR_MUSE = `Você é o assistente comercial da JRM Reformadora de Cadeiras. Sempre que eu te encaminhar uma conversa, print ou resumo de um cliente, adicione UMA linha na planilha "JRM - Entrada Muse", aba "Entrada Muse", com: Data (dd/mm/aaaa), Nome, WhatsApp (só números com DDD), Origem (Anúncio Meta, Anúncio Google, Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico, Indicação, Cliente antigo ou Outro), Interesse (Reforma, Compra, Troca de usada), Cadeiras (tipo), Qtd, Empresa ou pessoa, Cidade, Etapa (1 Lead, 2 Atendido ou 3 Qualificado (mandou foto)) e Resumo da conversa em uma frase. Deixe a coluna Importado em branco. Se faltar algum dado, deixe a célula vazia em vez de inventar. Antes de gravar, confira se o telefone já está na planilha; se estiver, não repita. Depois de gravar, responda só "Lead registrado: Nome".`;
 
 function aviso(t) { const a = document.getElementById("aviso"); a.textContent = t; a.style.display = "block"; clearTimeout(aviso.t); aviso.t = setTimeout(() => a.style.display = "none", 3200); }
 async function copiar(txt) { try { await navigator.clipboard.writeText(txt); aviso("Copiado"); } catch (e) { prompt("Copie:", txt); } }
@@ -220,7 +220,7 @@ function render() {
 
     <div class="painel integ">
       <div class="t"><h3>Muse (WhatsApp)</h3>${status(mu, "Aguardando 1º lead")}</div>
-      <p class="desc">O Muse escreve cada atendimento na planilha de entrada e o painel leva para o funil a cada 5 minutos.${mu.total ? " Já trouxe " + mu.total + " lead(s)." : ""}</p>
+      <p class="desc">O vendedor encaminha a conversa ao Muse, ele grava na planilha de entrada e o painel leva para o funil a cada 5 minutos.${mu.total ? " Já trouxe " + mu.total + " lead(s)." : ""}</p>
       <div class="linha">${mu.planilha ? `<a class="wa" style="background:var(--surface-2);border:1px solid var(--border)" href="${esc(mu.planilha)}" target="_blank" rel="noopener">Abrir planilha de entrada</a>` : ""}<button id="muImportar">Importar agora</button></div>
       <details><summary>Instrução para colar no Muse</summary><pre class="instr" style="margin-top:8px">${esc(INSTR_MUSE)}</pre><div class="linha" style="margin-top:8px"><button class="btnp" id="muCopiar">Copiar instrução</button></div></details>
     </div>
