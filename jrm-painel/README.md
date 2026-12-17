@@ -1,28 +1,39 @@
-# Painel do placar comercial (modelo Grupo Allvance, Vercel)
+# Placar comercial + Funil de leads (modelo Grupo Allvance, Vercel)
 
-Página única (`index.html`) + uma função (`api/placar.js`) que lê a aba **Dados do painel** da planilha "JRM - Placar comercial" e entrega os números ao painel. Sem banco de dados e sem dependências.
+- `/` Placar: funil, conversões, faturamento, investimento, retorno, origem, atendentes. Lê a aba "Dados do painel" publicada como CSV.
+- `/leads` Funil de leads: uma coluna por etapa, ficha de cada cliente, novo lead, botão de WhatsApp e importação do relatório do Muse. Lê e grava a aba "Leads" pelo script da planilha.
+- Prévia sem dados reais: `/?demo=1` e `/leads?demo=1`.
 
-Prévia com dados de exemplo: abra `index.html?demo=1` depois do deploy.
+## Variáveis no Vercel (Settings > Environment Variables)
+| Variável | O que é |
+|---|---|
+| `PLANILHA_CSV_URL` | Link CSV da aba "Dados do painel" (Arquivo > Compartilhar > Publicar na Web, só essa aba) |
+| `ACESSOS` | Um código por pessoa, separados por `;`, no formato `Nome:código:papel`. Papel `edita` move e edita leads; `ver` só visualiza. Todos veem placar e funil. Ex.: `Sr. João:joao-8k2p:ver;Daniel:dan-4h7q:edita;William:wil-9x3m:edita;Allvance:allv-2w6t:edita` |
+| `PAINEL_CHAVE`, `VENDEDOR_CHAVE` | Antigas, continuam valendo (só ver / edita). Podem ser apagadas depois que todos usarem o código próprio |
+| `APPS_SCRIPT_URL` | URL do app da Web do script da planilha (termina em /exec) |
+| `APPS_SCRIPT_TOKEN` | A mesma senha colocada no TOKEN do script |
+| `CLIENTE_NOME` | Nome no topo, ex.: JRM Reformadora |
+| `CLIENTE_LOGO` | Opcional: `/assets/cliente.png` |
 
-## 1. Publicar a aba de dados da planilha
-1. Na planilha, Arquivo > Compartilhar > Publicar na Web.
-2. Em "Link", escolha a aba **Dados do painel** e o formato **Valores separados por vírgula (.csv)**. Publicar.
-3. Copie o link. Ele só expõe os números agregados dessa aba (sem nomes nem telefones) e fica guardado no Vercel, fora da página.
+Depois de mudar variáveis, faça um Redeploy.
 
-## 2. Subir no Vercel (mesma conta da Allvance, projeto novo)
-Opção A, pelo GitHub: suba esta pasta num repositório privado, depois no Vercel: Add New > Project > importe o repositório. Framework: "Other". Sem build command.
-Opção B, pelo terminal: dentro desta pasta, `npx vercel` e depois `npx vercel --prod`.
+## Instalar o script da planilha (uma vez)
+1. Na planilha: Extensões > Apps Script. Apague o conteúdo e cole `apps-script/Codigo.gs`.
+2. Troque `TROQUE-POR-UMA-SENHA-LONGA` pelo mesmo valor de `APPS_SCRIPT_TOKEN`. Salve.
+3. Implantar > Nova implantação > engrenagem > App da Web. Executar como: Eu. Quem pode acessar: Qualquer pessoa. Implantar, autorizar com a conta dona da planilha.
+4. Copie a URL do app da Web para `APPS_SCRIPT_URL`.
+Se mudar o script depois: Implantar > Gerenciar implantações > editar > Nova versão (a URL continua a mesma).
 
-## 3. Variáveis de ambiente (Project > Settings > Environment Variables)
-- `PLANILHA_CSV_URL`: o link CSV do passo 1.
-- `PAINEL_CHAVE`: uma senha para o link, por exemplo `jrm-` seguido de letras aleatórias.
-- `CLIENTE_NOME`: o nome que aparece no topo, por exemplo `JRM Reformadora`.
-- `CLIENTE_LOGO` (opcional): o logo do cliente. Coloque o arquivo em `assets/cliente.png` e use `/assets/cliente.png`.
-Depois de salvar, faça um Redeploy.
+## Acesso
+Um link só para todo mundo: `https://SEU-PROJETO.vercel.app`. Cada pessoa digita o próprio código uma vez e ele fica salvo no aparelho; as abas Placar e Funil de leads ficam no topo. O nome aparece no canto, com o botão Sair.
+Para entrar direto sem digitar: `https://SEU-PROJETO.vercel.app/?k=CÓDIGO` (o código sai da barra de endereço depois de salvo).
+Para tirar o acesso de alguém: apague a pessoa de `ACESSOS` e faça Redeploy.
 
-## 4. Link para o Sr. João e para a equipe
-`https://<nome-do-projeto>.vercel.app/?k=<PAINEL_CHAVE>`
-Os números atualizam sozinhos. O Google leva até 5 minutos para refletir uma mudança da planilha no link publicado.
+## Origens
+Pagas: Anúncio Meta, Anúncio Google. Orgânicas: Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico. Relacionamento: Indicação, Cliente antigo, Passou na loja. O placar mostra também o total por tipo de canal.
+
+## Meta (opcional)
+O fim do `Codigo.gs` tem a função `atualizarMeta`, que preenche sozinha o investimento semanal e as conversas iniciadas pelos anúncios na aba Investimento. Precisa de um token de usuário do sistema com `ads_read` e do número da conta de anúncios. Instruções no próprio arquivo.
 
 ## Usar em outro cliente
-Copie a planilha (Arquivo > Fazer uma cópia), ajuste as listas de origem e atendentes, publique a aba "Dados do painel" e crie outro projeto no Vercel com este mesmo código, trocando só as variáveis.
+Copie a planilha (Arquivo > Fazer uma cópia), ajuste as listas de origem e atendentes (nos menus da aba Leads e em `leads.html`), instale o script na cópia, publique a aba "Dados do painel" e crie outro projeto no Vercel com este código, trocando só as variáveis.

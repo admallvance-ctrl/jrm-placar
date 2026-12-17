@@ -35,6 +35,10 @@
   header p { margin: 4px 0 0; color: #DCE2FB; font-size: 14px; }
   header .cli { width: 64px; height: 64px; border-radius: 32px; background: #fff; object-fit: contain; flex: none; display: none; }
   h2, .kpi .val { font-family: 'Archivo', sans-serif; }
+  nav.abas { display: flex; gap: 6px; flex: none; }
+  nav.abas a { color: #9CA3BF; text-decoration: none; padding: 8px 14px; border-radius: 999px; border: 1px solid #232737; font-size: 14px; }
+  nav.abas a.on { background: var(--brand-2); color: #fff; border-color: var(--brand-2); }
+  @media (max-width: 760px) { header { flex-wrap: wrap; } nav.abas { width: 100%; } }
   @media (max-width: 560px) { header .allv { height: 32px; } header h1 { font-size: 20px; } header .cli { width: 48px; height: 48px; } }
   main { max-width: 1100px; margin: 0 auto; padding: 8px 20px 40px; }
   .filtros { display: flex; gap: 8px; flex-wrap: wrap; margin: 12px 0 16px; }
@@ -70,6 +74,15 @@
     padding: 6px 8px; border-radius: 6px; display: none; white-space: nowrap; z-index: 9; }
   .erro { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
   footer { color: var(--text-secondary); font-size: 12px; margin-top: 20px; }
+  .login { max-width: 360px; margin: 60px auto; background: #11131B; border: 1px solid #232737; border-radius: 14px; padding: 26px; }
+  .login h2 { margin: 0 0 6px; font-family: "Archivo", sans-serif; }
+  .login .sub { color: #9CA3BF; font-size: 14px; margin: 0 0 14px; }
+  .login input, .login button { font-family: inherit; }
+  .login input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; border: 1px solid #2E3347; background: #07080C; color: #F2F3F8; font-size: 16px; }
+  .login button { margin-top: 12px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #3D5CFF; color: #fff; font-size: 15px; cursor: pointer; }
+  .login .msg { color: #FF8A80; font-size: 13px; margin: 10px 0 0; }
+  nav.abas .quem { color: #9CA3BF; font-size: 13px; display: flex; align-items: center; gap: 8px; margin-left: 6px; white-space: nowrap; }
+  nav.abas .quem button { background: none; border: 1px solid #2E3347; color: #9CA3BF; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -81,10 +94,12 @@
     <p>Do lead à venda: quanto entrou, quanto virou orçamento, quanto fechou e quanto custou.</p>
   </div>
   <img class="cli" id="logoCliente" alt="">
+  <nav class="abas"><a class="on" href="#">Placar</a><a href="/leads">Funil de leads</a></nav>
 </header></div>
 <main id="app"><p class="erro">Carregando…</p></main>
 <div class="tip" id="tip"></div>
 
+<script src="/assets/acesso.js"></script>
 <script>
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const INT = new Intl.NumberFormat("pt-BR");
@@ -94,10 +109,13 @@ const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;"
 const dataBR = s => s ? s.split("-").reverse().join("/") : "";
 const NOMES = { semana: "Esta semana", anterior: "Semana anterior", mes: "Mês atual", total: "Desde o início" };
 let DADOS = null, PER = "semana";
+const PAGO = ["Anúncio Meta", "Anúncio Google"], ORGANICO = ["Facebook Marketplace", "OLX / outros portais", "Instagram orgânico", "Site / Google orgânico", "Site"],
+  RELACAO = ["Indicação", "Cliente antigo", "Passou na loja"];
+const grupoOrigem = o => PAGO.includes(o) ? "Mídia paga" : ORGANICO.includes(o) ? "Orgânico (marketplace, portais, redes, site)" : RELACAO.includes(o) ? "Indicação e clientes" : "Outro";
 
 function demo() {
-  const base = { origemLeads: { "Anúncio Meta": 21, "Anúncio Google": 6, "Site": 3, "Indicação": 2, "Cliente antigo": 1, "Passou na loja": 0, "Outro": 1 },
-    origemVendas: { "Anúncio Meta": 5, "Anúncio Google": 1, "Site": 1, "Indicação": 1, "Cliente antigo": 0, "Passou na loja": 0, "Outro": 0 },
+  const base = { origemLeads: { "Anúncio Meta": 21, "Anúncio Google": 6, "Facebook Marketplace": 5, "OLX / outros portais": 2, "Instagram orgânico": 2, "Site / Google orgânico": 3, "Indicação": 2, "Cliente antigo": 1, "Passou na loja": 0, "Outro": 1 },
+    origemVendas: { "Anúncio Meta": 5, "Anúncio Google": 1, "Facebook Marketplace": 1, "OLX / outros portais": 0, "Instagram orgânico": 0, "Site / Google orgânico": 1, "Indicação": 1, "Cliente antigo": 0, "Passou na loja": 0, "Outro": 0 },
     atendentes: { IA: { leads: 19, vendas: 0 }, Daniel: { leads: 12, vendas: 6 }, William: { leads: 3, vendas: 2 } },
     motivos: { "Preço": 4, "Sumiu (sem resposta)": 7, "Fechou com concorrente": 1, "Só pesquisando": 3, "Fora da região": 1, "Serviço que não fazemos": 0, "Outro": 0 },
     inicio: "2026-12-14", fim: "2026-12-20", leads: 34, atendidos: 31, qualificados: 22, orcamentos: 19, fechados: 8, entregues: 5, perdidos: 16,
@@ -114,12 +132,11 @@ function demo() {
 async function carregar() {
   const qs = new URLSearchParams(location.search);
   if (qs.has("demo")) { DADOS = demo(); return render(); }
+  if (!Acesso.temCodigo()) return Acesso.telaLogin();
   try {
-    const r = await fetch("/api/placar?k=" + encodeURIComponent(qs.get("k") || ""));
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.erro || "Erro ao carregar");
-    DADOS = j; render();
+    DADOS = await Acesso.api("/api/placar"); render();
   } catch (e) {
+    if (e.login) return;
     document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>";
   }
 }
@@ -137,6 +154,7 @@ function marca() {
   const c = DADOS.cliente || {};
   document.getElementById("cliente").textContent = c.nome || "Cliente";
   document.title = "Placar comercial · " + (c.nome || "Grupo Allvance");
+  Acesso.mostrarUsuario(DADOS.usuario);
   const img = document.getElementById("logoCliente");
   if (c.logo && /^(https:\/\/|\/)/.test(c.logo)) { img.src = c.logo; img.alt = c.nome || ""; img.style.display = "block"; }
 }
@@ -158,6 +176,10 @@ function render() {
   const origens = Object.keys(p.origemLeads).filter(o => p.origemLeads[o] || p.origemVendas[o])
     .sort((x, y) => p.origemLeads[y] - p.origemLeads[x])
     .map(o => [o, INT.format(p.origemLeads[o]), INT.format(p.origemVendas[o] || 0), p.origemLeads[o] ? PCT((p.origemVendas[o] || 0) / p.origemLeads[o]) : "–"]);
+  const grupos = {};
+  Object.keys(p.origemLeads).forEach(o => { const g = grupoOrigem(o); grupos[g] = grupos[g] || [0, 0]; grupos[g][0] += p.origemLeads[o] || 0; grupos[g][1] += p.origemVendas[o] || 0; });
+  const tipos = ["Mídia paga", "Orgânico (marketplace, portais, redes, site)", "Indicação e clientes", "Outro"].filter(g => grupos[g] && (grupos[g][0] || grupos[g][1]))
+    .map(g => [g, INT.format(grupos[g][0]), INT.format(grupos[g][1]), grupos[g][0] ? PCT(grupos[g][1] / grupos[g][0]) : "–"]);
   const atend = Object.entries(p.atendentes).map(([n, v]) => [n, INT.format(v.leads || 0), INT.format(v.vendas || 0)]);
   const motivos = Object.entries(p.motivos).filter(([, v]) => v).sort((x, y) => y[1] - x[1]).map(([n, v]) => [n, INT.format(v)]);
   const periodo = PER === "total" ? "todo o histórico" : dataBR(p.inicio) + " a " + dataBR(p.fim);
@@ -177,14 +199,15 @@ function render() {
       " orçamento(s) sem resposta com follow-up vencido.</strong> Retomar hoje pelo WhatsApp.</div>" +
     '<div class="grid duas">' +
       '<div class="card funil"><h2>Funil de vendas</h2><p class="sub">Leads que entraram no período e até onde chegaram. Conversão total: <strong>' + PCT(p.conv_total || 0) + "</strong></p>" + funil +
-        '<p class="sub" style="margin-top:12px">Orçamento sai em média ' + (p.dias_orcamento || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " dia(s) após a entrada do lead. Perdidos no período: " + INT.format(p.perdidos || 0) + ".</p></div>" +
+        '<p class="sub" style="margin-top:12px">Orçamento sai em média ' + (p.dias_orcamento || 0).toLocaleString("pt-BR", { maximumFractionDigits: 1 }) + " dia(s) após a entrada do lead. Perdidos no período: " + INT.format(p.perdidos || 0) + "." +
+        (p.conversas_meta ? " Conversas iniciadas pelos anúncios da Meta: <strong>" + INT.format(p.conversas_meta) + "</strong>." : "") + "</p></div>" +
       '<div class="card"><h2>Leads e vendas por semana</h2><p class="sub">Últimas 12 semanas, pela data de entrada do lead.</p>' +
         '<div class="legenda"><span style="--c:var(--series-1)">Leads</span><span style="--c:var(--series-2)">Fechados</span></div><div id="g1"></div>' +
         '<h2 style="margin-top:18px">Faturamento e investimento por semana</h2><p class="sub">Faturamento pela data de fechamento.</p>' +
         '<div class="legenda"><span style="--c:var(--series-1)">Faturamento</span><span style="--c:var(--series-2)">Investimento</span></div><div id="g2"></div></div>' +
     "</div>" +
     '<div class="grid duas">' +
-      '<div class="card"><h2>De onde vêm os clientes</h2><p class="sub">Leads e vendas por origem no período.</p>' + (origens.length ? tabela("Origem", ["Leads", "Vendas", "Conversão"], origens) : '<p class="sub">Sem leads no período.</p>') + "</div>" +
+      '<div class="card"><h2>De onde vêm os clientes</h2><p class="sub">Leads e vendas por origem no período.</p>' + (origens.length ? tabela("Tipo de canal", ["Leads", "Vendas", "Conversão"], tipos) + '<div style="height:14px"></div>' + tabela("Origem", ["Leads", "Vendas", "Conversão"], origens) : '<p class="sub">Sem leads no período.</p>') + "</div>" +
       '<div class="card"><h2>Atendimento</h2><p class="sub">Leads atendidos e vendas fechadas por quem atendeu.</p>' + tabela("Quem atendeu", ["Leads", "Vendas"], atend) +
         '<h2 style="margin-top:18px">Por que perdemos</h2>' + (motivos.length ? tabela("Motivo", ["Leads"], motivos) : '<p class="sub">Nenhum lead perdido no período.</p>') + "</div>" +
     "</div>" +
