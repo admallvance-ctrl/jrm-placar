@@ -219,7 +219,7 @@ function abrir(l) {
       campo("motivo", "Motivo da perda", "", l.motivo, ' class="perda"') + campo("parouEm", "Parou em", "parou", l.parouEm, ' class="perda"') +
       campo("dataEntrada", "Data de entrada", "date", l.dataEntrada) +
       campo("obs", "Observações", "area", l.obs) +
-    "</div>" +
+    "</div>" + (l.alteradoPor ? '<div class="sub" style="margin-top:10px">Última alteração: ' + esc(l.alteradoPor) + "</div>" : "") +
     '<div class="acoes"><div class="esq">' + (linkWA(l.whatsapp) ? '<a class="wa" target="_blank" rel="noopener" href="' + esc(linkWA(l.whatsapp)) + '">Abrir WhatsApp</a>' : "") + "</div>" +
       '<button value="cancel">Fechar</button>' +
       (PODE && !novo && prox ? '<button id="btnAvancar" value="avancar">Avançar para ' + esc(prox.replace(/^\d /, "")) + "</button>" : "") +

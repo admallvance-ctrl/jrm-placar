@@ -19,7 +19,8 @@ const CAMPOS = {
   interesse: 'Interesse', cadeiras: 'Cadeiras (tipo)', qtd: 'Qtd', cliente: 'Cliente',
   cidade: 'Cidade', atendente: 'Quem atendeu', etapa: 'Etapa atual', parouEm: 'Se perdido: parou em',
   motivo: 'Motivo da perda', dataOrcamento: 'Data do orçamento', valorOrcamento: 'Valor do orçamento (R$)',
-  dataFechamento: 'Data do fechamento', valorFechado: 'Valor fechado (R$)', obs: 'Observações'
+  dataFechamento: 'Data do fechamento', valorFechado: 'Valor fechado (R$)', obs: 'Observações',
+  alteradoPor: 'Alterado por'
 };
 const SO_LEITURA = { followup: 'Próximo follow-up' };
 const DATAS = ['dataEntrada', 'dataOrcamento', 'dataFechamento', 'followup'];

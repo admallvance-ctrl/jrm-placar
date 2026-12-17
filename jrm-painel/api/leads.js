@@ -7,6 +7,7 @@
 const ETAPAS = ["1 Lead", "2 Atendido", "3 Qualificado (mandou foto)", "4 Orçamento enviado", "5 Fechado", "6 Entregue e pago", "Perdido"];
 const CAMPOS = ["linha", "dataEntrada", "nome", "whatsapp", "origem", "interesse", "cadeiras", "qtd", "cliente", "cidade",
   "atendente", "etapa", "parouEm", "motivo", "dataOrcamento", "valorOrcamento", "dataFechamento", "valorFechado", "obs"];
+const quando = () => new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
 
 function limpar(lead) {
   const o = {};
@@ -47,7 +48,8 @@ module.exports = async (req, res) => {
     if (req.method === "POST") {
       if (!podeEditar) { res.status(403).json({ erro: "Seu acesso só permite visualizar." }); return; }
       const corpo = await lerCorpo(req);
-      const leads = (Array.isArray(corpo.leads) ? corpo.leads : [corpo.lead]).filter(Boolean).slice(0, 100).map(limpar);
+      const leads = (Array.isArray(corpo.leads) ? corpo.leads : [corpo.lead]).filter(Boolean).slice(0, 100).map(limpar)
+        .map(l => Object.assign(l, { alteradoPor: usuario.nome + " · " + quando() }));
       if (!leads.length) { res.status(400).json({ erro: "Nada para gravar." }); return; }
       const r = await fetch(url, {
         method: "POST", redirect: "follow",
