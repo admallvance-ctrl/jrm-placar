@@ -2,8 +2,7 @@
 // Variáveis de ambiente no Vercel:
 //   APPS_SCRIPT_URL    URL do app da Web do script da planilha (termina em /exec)
 //   APPS_SCRIPT_TOKEN  a mesma senha colocada no TOKEN do script
-//   VENDEDOR_CHAVE     senha dos vendedores (pode editar)
-//   PAINEL_CHAVE       senha de visualização (só leitura)
+//   ACESSOS            códigos de acesso por pessoa (veja api/_acesso.js)
 
 const ETAPAS = ["1 Lead", "2 Atendido", "3 Qualificado (mandou foto)", "4 Orçamento enviado", "5 Fechado", "6 Entregue e pago", "Perdido"];
 const CAMPOS = ["linha", "dataEntrada", "nome", "whatsapp", "origem", "interesse", "cadeiras", "qtd", "cliente", "cidade",
@@ -24,17 +23,17 @@ async function lerCorpo(req) {
   return JSON.parse(Buffer.concat(partes).toString("utf8") || "{}");
 }
 
+const { quem } = require("./_acesso");
+
 module.exports = async (req, res) => {
   const url = process.env.APPS_SCRIPT_URL, token = process.env.APPS_SCRIPT_TOKEN;
-  const vend = process.env.VENDEDOR_CHAVE, ver = process.env.PAINEL_CHAVE;
-  if (!url || !token || !vend) {
-    res.status(500).json({ erro: "Funil sem configuração. Defina APPS_SCRIPT_URL, APPS_SCRIPT_TOKEN e VENDEDOR_CHAVE no Vercel." });
+  const usuario = quem(req);
+  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
+  if (!url || !token) {
+    res.status(500).json({ erro: "Funil sem configuração. Defina APPS_SCRIPT_URL e APPS_SCRIPT_TOKEN no Vercel." });
     return;
   }
-  const k = String((req.query && req.query.k) || "").trim();
-  const podeEditar = k === vend.trim();
-  const podeVer = podeEditar || (ver && k === ver.trim());
-  if (!podeVer) { res.status(401).json({ erro: "Link sem permissão." }); return; }
+  const podeEditar = usuario.podeEditar;
 
   try {
     if (req.method === "GET") {
@@ -42,11 +41,11 @@ module.exports = async (req, res) => {
       const j = await r.json();
       if (j.erro) throw new Error(j.erro);
       res.setHeader("Cache-Control", "no-store");
-      res.status(200).json({ leads: j.leads || [], podeEditar, cliente: { nome: process.env.CLIENTE_NOME || "Cliente", logo: process.env.CLIENTE_LOGO || "" } });
+      res.status(200).json({ leads: j.leads || [], podeEditar, usuario, cliente: { nome: process.env.CLIENTE_NOME || "Cliente", logo: process.env.CLIENTE_LOGO || "" } });
       return;
     }
     if (req.method === "POST") {
-      if (!podeEditar) { res.status(403).json({ erro: "Esta senha só permite visualizar." }); return; }
+      if (!podeEditar) { res.status(403).json({ erro: "Seu acesso só permite visualizar." }); return; }
       const corpo = await lerCorpo(req);
       const leads = (Array.isArray(corpo.leads) ? corpo.leads : [corpo.lead]).filter(Boolean).slice(0, 100).map(limpar);
       if (!leads.length) { res.status(400).json({ erro: "Nada para gravar." }); return; }

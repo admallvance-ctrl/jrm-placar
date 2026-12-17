@@ -1,7 +1,7 @@
 // Lê a aba "Dados do painel" da planilha (publicada como CSV) e devolve JSON para o painel.
 // Variáveis de ambiente no Vercel:
 //   PLANILHA_CSV_URL  link CSV da aba "Dados do painel" (Arquivo > Compartilhar > Publicar na Web)
-//   PAINEL_CHAVE      senha do link do painel (ex.: jrm-2027-xyz)
+//   ACESSOS           códigos de acesso por pessoa (veja api/_acesso.js)
 //   CLIENTE_NOME      nome exibido no topo (ex.: JRM Reformadora)
 //   CLIENTE_LOGO      opcional: caminho ou link https do logo do cliente (ex.: /assets/cliente.png)
 
@@ -33,16 +33,16 @@ function num(v) {
   return Number.isFinite(n) ? n : 0;
 }
 
+const { quem } = require("./_acesso");
+
 module.exports = async (req, res) => {
-  const chave = process.env.PAINEL_CHAVE;
   const url = process.env.PLANILHA_CSV_URL;
-  const k = String((req.query && req.query.k) || "").trim();
-  const vend = (process.env.VENDEDOR_CHAVE || "").trim();
-  if (!chave || !url) {
-    res.status(500).json({ erro: "Painel sem configuração. Defina PLANILHA_CSV_URL e PAINEL_CHAVE no Vercel." });
+  if (!url) {
+    res.status(500).json({ erro: "Painel sem configuração. Defina PLANILHA_CSV_URL no Vercel." });
     return;
   }
-  if (k !== chave.trim() && !(vend && k === vend)) { res.status(401).json({ erro: "Link sem permissão." }); return; }
+  const usuario = quem(req);
+  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
 
   try {
     const r = await fetch(url, { headers: { "cache-control": "no-cache" } });
@@ -51,7 +51,7 @@ module.exports = async (req, res) => {
     const periodos = ["semana", "anterior", "mes", "total"];
     const out = {
       cliente: { nome: process.env.CLIENTE_NOME || "Cliente", logo: process.env.CLIENTE_LOGO || "" },
-      periodos: {}, historico: [], atualizadoEm: new Date().toISOString()
+      usuario, periodos: {}, historico: [], atualizadoEm: new Date().toISOString()
     };
     periodos.forEach(p => (out.periodos[p] = { origemLeads: {}, origemVendas: {}, atendentes: {}, motivos: {} }));
 
@@ -76,7 +76,7 @@ module.exports = async (req, res) => {
         else alvo[key] = num(v);
       });
     }
-    res.setHeader("Cache-Control", "s-maxage=60, stale-while-revalidate=300");
+    res.setHeader("Cache-Control", "private, no-store");
     res.status(200).json(out);
   } catch (e) {
     res.status(502).json({ erro: "Não foi possível ler a planilha: " + e.message });

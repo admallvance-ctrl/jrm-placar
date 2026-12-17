@@ -65,13 +65,22 @@
   .aviso { position: fixed; bottom: 18px; left: 50%; transform: translateX(-50%); background: #F2F3F8; color: #07080C; padding: 10px 16px; border-radius: 8px; font-size: 14px; display: none; z-index: 20; }
   .erro { padding: 40px 20px; text-align: center; color: var(--text-secondary); }
   @media (max-width: 640px) { header .allv { height: 30px; } header h1 { font-size: 19px; } .form { grid-template-columns: 1fr; } .quadro { grid-auto-columns: 85vw; } }
+  .login { max-width: 360px; margin: 60px auto; background: #11131B; border: 1px solid #232737; border-radius: 14px; padding: 26px; }
+  .login h2 { margin: 0 0 6px; font-family: "Archivo", sans-serif; }
+  .login .sub { color: #9CA3BF; font-size: 14px; margin: 0 0 14px; }
+  .login input, .login button { font-family: inherit; }
+  .login input { width: 100%; box-sizing: border-box; padding: 11px 12px; border-radius: 8px; border: 1px solid #2E3347; background: #07080C; color: #F2F3F8; font-size: 16px; }
+  .login button { margin-top: 12px; width: 100%; padding: 11px; border: 0; border-radius: 8px; background: #3D5CFF; color: #fff; font-size: 15px; cursor: pointer; }
+  .login .msg { color: #FF8A80; font-size: 13px; margin: 10px 0 0; }
+  nav.abas .quem { color: #9CA3BF; font-size: 13px; display: flex; align-items: center; gap: 8px; margin-left: 6px; white-space: nowrap; }
+  nav.abas .quem button { background: none; border: 1px solid #2E3347; color: #9CA3BF; border-radius: 999px; padding: 5px 10px; font-size: 12px; cursor: pointer; }
 </style>
 </head>
 <body>
 <div class="topo"><header>
   <img class="allv" src="/assets/allvance.svg" alt="Grupo Allvance">
   <div class="txt"><div class="eyebrow">Funil de leads</div><h1 id="cliente">&nbsp;</h1></div>
-  <nav class="abas"><a id="linkPlacar" href="/">Placar</a><a class="on" href="#">Funil de leads</a></nav>
+  <nav class="abas"><a href="/">Placar</a><a class="on" href="#">Funil de leads</a></nav>
 </header></div>
 <main id="app"><p class="erro">Carregando…</p></main>
 
@@ -85,11 +94,12 @@
 </form></dialog>
 <div class="aviso" id="aviso"></div>
 
+<script src="/assets/acesso.js"></script>
 <script>
 const ETAPAS = ["1 Lead", "2 Atendido", "3 Qualificado (mandou foto)", "4 Orçamento enviado", "5 Fechado", "6 Entregue e pago"];
 const PERDIDO = "Perdido";
 const LISTAS = {
-  origem: ["Anúncio Meta", "Anúncio Google", "Site", "Indicação", "Cliente antigo", "Passou na loja", "Outro"],
+  origem: ["Anúncio Meta", "Anúncio Google", "Facebook Marketplace", "OLX / outros portais", "Instagram orgânico", "Site / Google orgânico", "Indicação", "Cliente antigo", "Passou na loja", "Outro"],
   interesse: ["Reforma", "Compra", "Troca de usada", "Outro"],
   cliente: ["Empresa", "Pessoa física"],
   atendente: ["IA", "Daniel", "William"],
@@ -98,8 +108,8 @@ const LISTAS = {
 const BRL = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL", maximumFractionDigits: 0 });
 const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const qs = new URLSearchParams(location.search);
-const K = qs.get("k") || "", DEMO = qs.has("demo");
-let LEADS = [], PODE = false, BUSCA = "", VER_PERDIDOS = false;
+const DEMO = qs.has("demo");
+let LEADS = [], PODE = false, USUARIO = null, BUSCA = "", VER_PERDIDOS = false;
 
 const hojeISO = () => { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); };
 const dataBR = s => s ? String(s).slice(0, 10).split("-").reverse().join("/") : "";
@@ -122,17 +132,15 @@ function demoLeads() {
 
 async function carregar() {
   if (DEMO) { LEADS = demoLeads(); PODE = true; marca({ nome: qs.get("nome") || "JRM Reformadora" }); return render(); }
+  if (!Acesso.temCodigo()) return Acesso.telaLogin();
   try {
-    const r = await fetch("/api/leads?k=" + encodeURIComponent(K));
-    const j = await r.json();
-    if (!r.ok) throw new Error(j.erro || "Erro ao carregar");
-    LEADS = j.leads; PODE = j.podeEditar; marca(j.cliente); render();
-  } catch (e) { document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
+    const j = await Acesso.api("/api/leads");
+    LEADS = j.leads; PODE = j.podeEditar; USUARIO = j.usuario; marca(j.cliente); Acesso.mostrarUsuario(j.usuario); render();
+  } catch (e) { if (e.login) return; document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
 }
 
 function marca(c) {
   document.getElementById("cliente").textContent = (c && c.nome) || "Cliente";
-  document.getElementById("linkPlacar").href = "/?" + (DEMO ? "demo=1" : "k=" + encodeURIComponent(K));
 }
 
 async function gravar(leads) {
@@ -140,9 +148,9 @@ async function gravar(leads) {
     leads.forEach(l => { const i = LEADS.findIndex(x => x.linha === l.linha); if (i >= 0) Object.assign(LEADS[i], l); else LEADS.push(Object.assign({ linha: 1000 + LEADS.length, dataEntrada: hojeISO(), etapa: "1 Lead" }, l)); });
     render(); return true;
   }
-  const r = await fetch("/api/leads?k=" + encodeURIComponent(K), { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads }) });
-  const j = await r.json();
-  if (!r.ok) { aviso(j.erro || "Não foi possível salvar"); return false; }
+  try {
+    await Acesso.api("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ leads }) });
+  } catch (e) { if (!e.login) aviso(e.message || "Não foi possível salvar"); return false; }
   await carregar(); return true;
 }
 
@@ -194,7 +202,7 @@ function campo(nome, rot, tipo, v, extra) {
 }
 
 function abrir(l) {
-  const novo = !l; l = l || { etapa: "1 Lead", atendente: "Daniel", dataEntrada: hojeISO() };
+  const novo = !l; l = l || { etapa: "1 Lead", atendente: USUARIO && LISTAS.atendente.includes(USUARIO.nome) ? USUARIO.nome : "Daniel", dataEntrada: hojeISO() };
   const i = ETAPAS.indexOf(l.etapa);
   const prox = i >= 0 && i < ETAPAS.length - 1 ? ETAPAS[i + 1] : "";
   const f = document.getElementById("formLead");
@@ -235,6 +243,24 @@ function abrir(l) {
   dlg.showModal();
 }
 
+// Aceita o jeito que o Muse ou o vendedor escrever a origem ("marketplace", "olx", "insta", "anúncio"...)
+function origemDoTexto(t) {
+  const s = String(t || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+  if (!s) return "";
+  const exata = LISTAS.origem.find(o => o.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "") === s);
+  if (exata) return exata;
+  if (/marketplace|market place/.test(s)) return "Facebook Marketplace";
+  if (/olx|portal|enjoei|mercado livre|webmotors|zap/.test(s)) return "OLX / outros portais";
+  if (/google ads|anuncio google|patrocinado google/.test(s)) return "Anúncio Google";
+  if (/anuncio|trafego|patrocinado|ads|campanha|meta|facebook|ctwa/.test(s)) return "Anúncio Meta";
+  if (/insta/.test(s)) return "Instagram orgânico";
+  if (/site|google|busca|maps/.test(s)) return "Site / Google orgânico";
+  if (/indica/.test(s)) return "Indicação";
+  if (/antigo|ja e cliente|recompra/.test(s)) return "Cliente antigo";
+  if (/loja|passou|balcao/.test(s)) return "Passou na loja";
+  return "Outro";
+}
+
 function lerMuse(txt) {
   const existentes = new Set(LEADS.map(l => digitos(l.whatsapp).slice(-8)).filter(Boolean));
   const novos = [], repetidos = [];
@@ -245,7 +271,7 @@ function lerMuse(txt) {
     const ano = d ? (d[3].length === 2 ? "20" + d[3] : d[3]) : "";
     const etapa = ETAPAS.find(e => (p[9] || "").startsWith(e.slice(0, 1))) || "1 Lead";
     const lead = { dataEntrada: d ? ano + "-" + d[2].padStart(2, "0") + "-" + d[1].padStart(2, "0") : hojeISO(), nome: p[1], whatsapp: p[2],
-      origem: LISTAS.origem.find(o => o.toLowerCase() === (p[3] || "").toLowerCase()) || (p[3] ? "Outro" : ""),
+      origem: origemDoTexto(p[3]),
       interesse: LISTAS.interesse.find(o => (p[4] || "").toLowerCase().startsWith(o.toLowerCase().slice(0, 5))) || "",
       cadeiras: p[5] || "", qtd: (p[6] || "").replace(/\D/g, ""), cliente: /empresa/i.test(p[7] || "") ? "Empresa" : p[7] ? "Pessoa física" : "",
       cidade: p[8] || "", etapa, atendente: "IA" };

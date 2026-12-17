@@ -8,8 +8,8 @@
 | Variável | O que é |
 |---|---|
 | `PLANILHA_CSV_URL` | Link CSV da aba "Dados do painel" (Arquivo > Compartilhar > Publicar na Web, só essa aba) |
-| `PAINEL_CHAVE` | Senha de visualização (dono): vê placar e funil, não edita |
-| `VENDEDOR_CHAVE` | Senha dos vendedores: vê e edita o funil |
+| `ACESSOS` | Um código por pessoa, separados por `;`, no formato `Nome:código:papel`. Papel `edita` move e edita leads; `ver` só visualiza. Todos veem placar e funil. Ex.: `Sr. João:joao-8k2p:ver;Daniel:dan-4h7q:edita;William:wil-9x3m:edita;Allvance:allv-2w6t:edita` |
+| `PAINEL_CHAVE`, `VENDEDOR_CHAVE` | Antigas, continuam valendo (só ver / edita). Podem ser apagadas depois que todos usarem o código próprio |
 | `APPS_SCRIPT_URL` | URL do app da Web do script da planilha (termina em /exec) |
 | `APPS_SCRIPT_TOKEN` | A mesma senha colocada no TOKEN do script |
 | `CLIENTE_NOME` | Nome no topo, ex.: JRM Reformadora |
@@ -24,9 +24,13 @@ Depois de mudar variáveis, faça um Redeploy.
 4. Copie a URL do app da Web para `APPS_SCRIPT_URL`.
 Se mudar o script depois: Implantar > Gerenciar implantações > editar > Nova versão (a URL continua a mesma).
 
-## Links
-- Vendedores: `https://SEU-PROJETO.vercel.app/leads?k=VENDEDOR_CHAVE`
-- Dono: `https://SEU-PROJETO.vercel.app/?k=PAINEL_CHAVE`
+## Acesso
+Um link só para todo mundo: `https://SEU-PROJETO.vercel.app`. Cada pessoa digita o próprio código uma vez e ele fica salvo no aparelho; as abas Placar e Funil de leads ficam no topo. O nome aparece no canto, com o botão Sair.
+Para entrar direto sem digitar: `https://SEU-PROJETO.vercel.app/?k=CÓDIGO` (o código sai da barra de endereço depois de salvo).
+Para tirar o acesso de alguém: apague a pessoa de `ACESSOS` e faça Redeploy.
+
+## Origens
+Pagas: Anúncio Meta, Anúncio Google. Orgânicas: Facebook Marketplace, OLX / outros portais, Instagram orgânico, Site / Google orgânico. Relacionamento: Indicação, Cliente antigo, Passou na loja. O placar mostra também o total por tipo de canal.
 
 ## Meta (opcional)
 O fim do `Codigo.gs` tem a função `atualizarMeta`, que preenche sozinha o investimento semanal e as conversas iniciadas pelos anúncios na aba Investimento. Precisa de um token de usuário do sistema com `ads_read` e do número da conta de anúncios. Instruções no próprio arquivo.
