@@ -31,6 +31,8 @@
   input, select, textarea { font: inherit; background: var(--surface-2); color: var(--text-primary); border: 1px solid var(--border); border-radius: 8px; padding: 9px 10px; width: 100%; }
   textarea { min-height: 70px; resize: vertical; }
   button { font: inherit; cursor: pointer; border-radius: 8px; padding: 9px 14px; border: 1px solid var(--border); background: var(--surface-1); color: var(--text-primary); }
+  button.perigo { color: var(--critical); border-color: #4A2530; background: transparent; }
+  button.perigo:hover { background: #2A1418; }
   button.prim { background: var(--brand-2); border-color: var(--brand-2); color: #fff; font-weight: 600; }
   button:disabled { opacity: .5; cursor: default; }
   label.chk { display: flex; align-items: center; gap: 6px; font-size: 13px; color: var(--text-secondary); }
@@ -280,6 +282,18 @@ function mover(id, etapa) {
   aplicarMovimento(l, { etapa });
 }
 
+async function excluirLead(l) {
+  const i = LEADS.indexOf(l);
+  if (i >= 0) LEADS.splice(i, 1);
+  render();
+  if (DEMO) { aviso("Lead excluído."); return; }
+  try {
+    await Acesso.api("/api/leads", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ excluir: [l.linha] }) });
+    aviso("Lead excluído.");
+  } catch (e) { if (!e.login) aviso(e.message || "Não foi possível excluir"); }
+  carregar(true);
+}
+
 async function aplicarMovimento(l, mudanca) {
   const antes = Object.assign({}, l);
   Object.assign(l, mudanca);
@@ -350,10 +364,17 @@ function abrir(l) {
       campo("dataEntrada", "Data de entrada", "date", l.dataEntrada) +
       campo("obs", "Observações", "area", l.obs) +
     "</div>" + (l.alteradoPor ? '<div class="sub" style="margin-top:10px">Última alteração: ' + esc(l.alteradoPor) + "</div>" : "") +
-    '<div class="acoes"><div class="esq">' + (linkWA(l.whatsapp) ? '<a class="wa" target="_blank" rel="noopener" href="' + esc(linkWA(l.whatsapp)) + '">Abrir WhatsApp</a>' : "") + "</div>" +
+    '<div class="acoes"><div class="esq">' + (linkWA(l.whatsapp) ? '<a class="wa" target="_blank" rel="noopener" href="' + esc(linkWA(l.whatsapp)) + '">Abrir WhatsApp</a>' : "") +
+      (PODE && !novo ? '<button type="button" class="perigo" id="btnExcluir">Excluir</button>' : "") + "</div>" +
       '<button value="cancel">Fechar</button>' +
       (PODE && !novo && prox ? '<button id="btnAvancar" value="avancar">Avançar para ' + esc(prox.replace(/^\d /, "")) + "</button>" : "") +
       (PODE ? '<button class="prim" value="salvar">Salvar</button>' : "") + "</div>";
+  const bx = f.querySelector("#btnExcluir");
+  if (bx) bx.onclick = async () => {
+    if (!confirm("Excluir " + (l.nome || "este lead") + " do funil? Uma cópia fica guardada na aba Excluídos da planilha.")) return;
+    document.getElementById("dlgLead").close();
+    await excluirLead(l);
+  };
   const sel = f.querySelector('select[name=etapa]');
   const perda = () => f.querySelectorAll(".perda").forEach(x => x.style.display = sel.value === PERDIDO ? "" : "none");
   sel.onchange = perda; perda();

@@ -48,6 +48,16 @@ module.exports = async (req, res) => {
     if (req.method === "POST") {
       if (!podeEditar) { res.status(403).json({ erro: "Seu acesso só permite visualizar." }); return; }
       const corpo = await lerCorpo(req);
+      if (Array.isArray(corpo.excluir)) {
+        const linhas = corpo.excluir.map(Number).filter(n => Number.isInteger(n) && n >= 2).slice(0, 50);
+        if (!linhas.length) { res.status(400).json({ erro: "Nada para excluir." }); return; }
+        const r = await fetch(url, { method: "POST", redirect: "follow", headers: { "Content-Type": "text/plain;charset=utf-8" },
+          body: JSON.stringify({ token, excluir: linhas, por: usuario.nome }) });
+        const j = await r.json();
+        if (j.erro) throw new Error(j.erro);
+        res.status(200).json(j);
+        return;
+      }
       const leads = (Array.isArray(corpo.leads) ? corpo.leads : [corpo.lead]).filter(Boolean).slice(0, 100).map(limpar)
         .map(l => Object.assign(l, { alteradoPor: usuario.nome + " · " + quando() }));
       if (!leads.length) { res.status(400).json({ erro: "Nada para gravar." }); return; }

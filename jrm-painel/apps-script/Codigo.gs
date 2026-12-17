@@ -147,7 +147,38 @@ function doPost(e) {
   let dados = {};
   try { dados = JSON.parse(e.postData.contents); } catch (err) { return saida({ erro: 'json inválido' }); }
   if (dados.token !== TOKEN) return saida({ erro: 'sem permissão' });
-  try { return saida(gravar(dados)); } catch (err) { return saida({ erro: String(err) }); }
+  try { return saida(dados.excluir ? excluir(dados.excluir, dados.por) : gravar(dados)); } catch (err) { return saida({ erro: String(err) }); }
+}
+
+// Exclui leads do funil. A linha não some da planilha: os campos são limpos e uma cópia
+// vai para a aba "Excluídos", com quem excluiu e quando (nada se perde sem rastro).
+function excluir(linhas, por) {
+  const lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    const sh = aba(ABA);
+    const m = mapaColunas(sh);
+    const ss = planilha();
+    let lixo = ss.getSheetByName('Excluídos');
+    if (!lixo) {
+      lixo = ss.insertSheet('Excluídos');
+      lixo.appendRow(['Excluído em', 'Excluído por'].concat(Object.keys(CAMPOS).map(k => CAMPOS[k])));
+      lixo.setFrozenRows(1);
+    }
+    const feitos = [];
+    (linhas || []).slice(0, 50).forEach(n => {
+      const linha = Number(n);
+      if (!(linha >= 2) || linha > sh.getLastRow()) return;
+      const v = sh.getRange(linha, 1, 1, sh.getLastColumn()).getValues()[0];
+      if (!v[m.nome - 1] && !v[m.dataEntrada - 1]) return;
+      lixo.appendRow([new Date(), String(por || '')].concat(Object.keys(CAMPOS).map(k => (m[k] ? v[m[k] - 1] : ''))));
+      Object.keys(CAMPOS).forEach(k => { if (m[k]) sh.getRange(linha, m[k]).clearContent(); });
+      feitos.push(linha);
+    });
+    return { ok: true, excluidos: feitos };
+  } finally {
+    lock.releaseLock();
+  }
 }
 
 /* ------------------------------------------------------------------
