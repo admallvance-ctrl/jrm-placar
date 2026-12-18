@@ -64,6 +64,13 @@
 
   // links entre as telas mantêm o modo de exemplo
   document.addEventListener("DOMContentLoaded", () => {
+    // aba Orçamentos em todas as telas
+    const nav = document.querySelector("nav.abas");
+    if (nav && !nav.querySelector("a[href^='/orcamentos']") && !/^\/orcamentos/.test(location.pathname)) {
+      const a = document.createElement("a"); a.href = "/orcamentos"; a.textContent = "Orçamentos";
+      const funil = nav.querySelector("a[href^='/leads']") || nav.querySelector("a.on");
+      if (funil && funil.nextSibling) nav.insertBefore(a, funil.nextSibling); else nav.appendChild(a);
+    }
     if (DEMO) document.querySelectorAll("nav.abas a[href^='/']").forEach(a => a.href = a.getAttribute("href") + "?demo=1");
   });
 

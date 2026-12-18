@@ -2,8 +2,9 @@
 
 - `/` Placar: funil, conversões, faturamento, investimento, retorno, origem, atendentes. Lê a aba "Dados do painel" publicada como CSV.
 - `/leads` Funil de leads: uma coluna por etapa, ficha de cada cliente, novo lead, botão de WhatsApp e importação do relatório do Muse. Lê e grava a aba "Leads" pelo script da planilha.
+- `/orcamentos` Orçamentos (veio do app jrmoveis.netlify.app): monta o orçamento por tipo de cadeira/móvel + serviço, sugere o valor (tabela de preços ou último orçamento igual), gera a folha com a logo da JRM, PDF e mensagem pronta no WhatsApp. Lista de orçamentos (sem resposta, na bancada, entregue, não fechou), controle do mês com meta e tabela de preços. **Todo orçamento salvo cria ou atualiza o lead no funil** pelo WhatsApp: Sem resposta = Orçamento enviado, Fechou = Fechado, Entregue = Entregue e pago, Não fechou = Perdido (com motivo). O lead nunca volta de etapa.
 - `/config` Configurações (só administradores): criar usuários, trocar acesso, gerar novo código, desativar; ligar Meta Ads, Muse, Tintim e WhatsApp API (Evolution, Stevo).
-- Prévia sem dados reais: `/?demo=1`, `/leads?demo=1` e `/config?demo=1`.
+- Prévia sem dados reais: `/?demo=1`, `/leads?demo=1`, `/orcamentos?demo=1` e `/config?demo=1`.
 
 ## Variáveis no Vercel (Settings > Environment Variables)
 | Variável | O que é |
@@ -53,3 +54,10 @@ O fim do `Codigo.gs` tem a função `atualizarMeta`, que preenche sozinha o inve
 
 ## Usar em outro cliente
 Copie a planilha (Arquivo > Fazer uma cópia), ajuste as listas de origem e atendentes (nos menus da aba Leads e em `leads.html`), instale o script na cópia, publique a aba "Dados do painel" e crie outro projeto no Vercel com este código, trocando só as variáveis.
+
+## Orçamentos
+- Ficam na planilha do placar, abas **Orçamentos** (um por linha, com os itens) e **Tabela de preços**. As duas são criadas sozinhas na primeira vez que alguém abre `/orcamentos` (depois de colar o `Codigo.gs` novo e publicar uma Nova versão do script).
+- Excluir um orçamento guarda uma cópia na aba "Orçamentos excluídos". O lead continua no funil.
+- Numeração: `ORC-ANO-0001`, continuando do maior número do ano (os importados mantêm o número original).
+- Orçamentos antigos do app no Netlify ficavam só no aparelho. Para trazer: no app antigo, Controle > Copiar cópia de segurança; no painel, Orçamentos > Controle do mês > "Trazer orçamentos do app antigo", colar e importar (os 4 de exemplo do app ficam de fora; dá para lançar também no funil).
+- Quem tem acesso `ver` só consulta; `edita` e `admin` criam e mudam orçamentos.
