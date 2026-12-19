@@ -42,7 +42,7 @@ module.exports = async (req, res) => {
     return;
   }
   const usuario = await quem(req);
-  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
+  if (!usuario) { res.status(401).json({ erro: "Entre com seu usuário e senha." }); return; }
 
   try {
     const r = await fetch(url, { headers: { "cache-control": "no-cache" } });

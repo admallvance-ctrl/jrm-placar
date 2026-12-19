@@ -119,10 +119,13 @@
   table.usu .inativo td:first-child { text-decoration: line-through; }
   .mini { font-size: 12px; color: var(--text-secondary); }
   .btnp { padding: 6px 10px; font-size: 13px; }
-  .novo { display: grid; grid-template-columns: 1fr 180px auto; gap: 10px; margin-top: 14px; align-items: end; }
+  .novo { display: grid; grid-template-columns: 1fr 150px 150px 170px auto; gap: 10px; margin-top: 14px; align-items: end; }
   .novo label, .campo label { font-size: 12px; color: var(--text-secondary); display: block; margin-bottom: 4px; }
   .codigo { margin-top: 14px; border: 1px solid var(--good); background: #0F2016; border-radius: 10px; padding: 12px 14px; display: none; }
   .codigo b { font-family: ui-monospace, monospace; font-size: 18px; letter-spacing: .04em; }
+  .codigo .par { display: flex; gap: 18px; flex-wrap: wrap; margin-top: 4px; }
+  .codigo .par span { font-size: 12px; color: var(--text-secondary); display: block; }
+  td.usr { font-family: ui-monospace, monospace; font-size: 13px; }
   .codigo .mini { margin-top: 4px; }
   .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
   .integ { display: flex; flex-direction: column; gap: 10px; }
@@ -143,7 +146,7 @@
   pre.instr { white-space: pre-wrap; background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 10px; font-size: 12px; max-height: 160px; overflow: auto; margin: 0; }
   .futuro { font-size: 12px; color: var(--text-secondary); border-top: 1px dashed var(--border); padding-top: 8px; }
   .integ button, .linha button { font-size: 14px; }
-  @media (max-width: 760px) { .grade, .novo { grid-template-columns: 1fr; } table.usu .esc { display: none; } table.usu td:last-child { white-space: normal !important; } table.usu td:last-child button { margin: 2px 0; } table.usu th:last-child, table.usu td:last-child { text-align: left !important; } table.usu tr { display: grid; grid-template-columns: 1fr auto; } table.usu td:last-child { grid-column: 1 / -1; padding-top: 0; } table.usu thead { display: none; } }
+  @media (max-width: 760px) { .grade, .novo { grid-template-columns: 1fr; } table.usu .esc { display: none; } table.usu td.usr { grid-row: 2; padding-top: 0; color: var(--text-secondary); } table.usu td:last-child { white-space: normal !important; } table.usu td:last-child button { margin: 2px 0; } table.usu th:last-child, table.usu td:last-child { text-align: left !important; } table.usu tr { display: grid; grid-template-columns: 1fr auto; } table.usu td:last-child { grid-column: 1 / -1; padding-top: 0; } table.usu thead { display: none; } }
   @media (max-width: 640px) { header { flex-wrap: wrap; } nav.abas { width: 100%; overflow-x: auto; } nav.abas a { white-space: nowrap; } }
 </style>
 </head>
@@ -176,7 +179,7 @@ function status(s, vazio) {
 
 async function carregar() {
   if (Acesso.DEMO) { C = DEMO_DADOS; document.getElementById("cliente").textContent = "JRM Reformadora"; Acesso.mostrarUsuario(C.usuario); return render(); }
-  if (!Acesso.temCodigo()) return Acesso.telaLogin();
+  if (!Acesso.temSessao()) return Acesso.telaLogin();
   try { C = await Acesso.api("/api/config"); if (C.cliente) document.getElementById("cliente").textContent = C.cliente.nome; Acesso.mostrarUsuario(C.usuario); render(); }
   catch (e) { if (e.login) return; document.getElementById("app").innerHTML = '<p class="erro">' + esc(e.message) + "</p>"; }
 }
@@ -185,22 +188,25 @@ function render() {
   const m = C.meta || {}, mu = C.muse || {}, w = C.webhook || {}, u = C.webhookUrl || {};
   const linhas = (C.usuarios || []).map(x => `<tr class="${x.ativo ? "" : "inativo"}" data-l="${x.linha}">
       <td>${esc(x.nome)}</td>
+      <td class="usr">${esc(x.usuario || "")}</td>
       <td><select data-papel>${Object.keys(PAPEL).map(p => `<option value="${p}" ${p === x.papel ? "selected" : ""}>${PAPEL[p]}</option>`).join("")}</select></td>
       <td class="esc mini">${esc(x.criadoEm)}${x.criadoPor ? " · " + esc(x.criadoPor) : ""}</td>
-      <td style="text-align:right;white-space:nowrap"><button class="btnp" data-novo>Novo código</button> <button class="btnp ${x.ativo ? "perigo" : ""}" data-ativo>${x.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
-  const mestres = (C.mestres || []).map(x => `<tr><td>${esc(x.nome)}</td><td class="mini">${esc(PAPEL[x.papel] || x.papel)}</td><td class="esc mini">fixo no Vercel</td><td></td></tr>`).join("");
+      <td style="text-align:right;white-space:nowrap"><button class="btnp" data-novo>Redefinir senha</button> <button class="btnp ${x.ativo ? "perigo" : ""}" data-ativo>${x.ativo ? "Desativar" : "Reativar"}</button></td></tr>`).join("");
+  const mestres = (C.mestres || []).map(x => `<tr><td>${esc(x.nome)}</td><td class="usr">${esc(x.usuario || "")}</td><td class="mini">${esc(PAPEL[x.papel] || x.papel)}</td><td class="esc mini">fixo no Vercel</td><td></td></tr>`).join("");
   document.getElementById("app").innerHTML = `
-  <div class="sec"><h2>Usuários</h2><p>Cada pessoa entra com o próprio código, no mesmo link.</p></div>
+  <div class="sec"><h2>Usuários</h2><p>Cada pessoa entra com o próprio usuário e senha, no mesmo link.</p></div>
   <div class="painel">
-    <table class="usu"><thead><tr><th>Nome</th><th>Acesso</th><th class="esc">Criado</th><th></th></tr></thead>
-      <tbody>${linhas}${mestres}${!linhas && !mestres ? '<tr><td colspan="4" class="mini">Nenhum usuário ainda.</td></tr>' : ""}</tbody></table>
+    <table class="usu"><thead><tr><th>Nome</th><th>Usuário</th><th>Acesso</th><th class="esc">Criado</th><th></th></tr></thead>
+      <tbody>${linhas}${mestres}${!linhas && !mestres ? '<tr><td colspan="5" class="mini">Nenhum usuário ainda.</td></tr>' : ""}</tbody></table>
     <form class="novo" id="formNovo">
       <div><label>Nome</label><input id="nNome" required maxlength="60" placeholder="Ex.: Daniel"></div>
+      <div><label>Usuário</label><input id="nUsuario" required maxlength="40" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Ex.: daniel"></div>
+      <div><label>Senha</label><input id="nSenha" type="text" autocomplete="off" minlength="6" maxlength="100" placeholder="Vazio = gerar"></div>
       <div><label>Acesso</label><select id="nPapel"><option value="edita">Vendedor (edita)</option><option value="ver">Só visualiza</option><option value="admin">Administrador</option></select></div>
       <button class="prim" type="submit">Criar usuário</button>
     </form>
     <div class="codigo" id="boxCodigo"></div>
-    <p class="mini" style="margin:12px 0 0">Só visualiza: vê placar e funil. Vendedor: também move e edita leads. Administrador: também abre esta tela. O código aparece uma vez só; se alguém perder, gere um novo.</p>
+    <p class="mini" style="margin:12px 0 0">Só visualiza: vê placar e funil. Vendedor: também move e edita leads. Administrador: também abre esta tela. A senha aparece uma vez só, na hora de criar ou redefinir; ninguém consegue vê-la depois, nem na planilha. Cada pessoa pode trocar a própria senha no botão "Trocar senha", ao lado do nome.</p>
   </div>
 
   <div class="sec"><h2>Integrações</h2><p>De onde os leads e o investimento entram sozinhos.</p></div>
@@ -272,19 +278,26 @@ function ligar() {
   document.querySelectorAll("tr[data-l]").forEach(tr => {
     const linha = Number(tr.dataset.l), nome = tr.cells[0].textContent, u = C.usuarios.find(x => x.linha === linha);
     tr.querySelector("[data-papel]").onchange = ev => rodar(ev.target, () => post({ acao: "usuarios.editar", linha, papel: ev.target.value }), "Acesso de " + nome + " alterado");
-    tr.querySelector("[data-ativo]").onclick = ev => { if (u.ativo && !confirm("Desativar " + nome + "? O código dele para de funcionar.")) return; rodar(ev.target, () => post({ acao: "usuarios.editar", linha, ativo: !u.ativo }), u.ativo ? nome + " desativado" : nome + " reativado"); };
+    tr.querySelector("[data-ativo]").onclick = ev => { if (u.ativo && !confirm("Desativar " + nome + "? Ele não consegue mais entrar.")) return; rodar(ev.target, () => post({ acao: "usuarios.editar", linha, ativo: !u.ativo }), u.ativo ? nome + " desativado" : nome + " reativado"); };
     tr.querySelector("[data-novo]").onclick = async ev => {
-      if (!confirm("Gerar um novo código para " + nome + "? O código antigo para de funcionar.")) return;
+      const senha = prompt("Nova senha para " + nome + " (mínimo 6 caracteres).\nDeixe em branco para gerar uma automática.", "");
+      if (senha === null) return;
+      if (senha && senha.trim().length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres.");
       ev.target.disabled = true;
-      try { const r = await post({ acao: "usuarios.novoCodigo", linha, nome }); mostrarCodigo(nome, r.codigo); } catch (e) { if (!e.login) aviso(e.message); }
+      try { const r = await post({ acao: "usuarios.senha", linha, senha: senha.trim() }); mostrarAcesso(nome, r.usuario || u.usuario, r.senha, "Nova senha de"); } catch (e) { if (!e.login) aviso(e.message); }
       ev.target.disabled = false;
     };
   });
+  const slugN = t => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 40);
+  let usuarioMexido = false;
+  $("nUsuario").oninput = () => { usuarioMexido = true; };
+  $("nNome").oninput = () => { if (!usuarioMexido) $("nUsuario").value = slugN($("nNome").value.trim().split(/\s+/).filter(w => !/^(sr|sra|dr|dra)\.?$/i.test(w))[0] || ""); };
   $("formNovo").onsubmit = async ev => {
     ev.preventDefault();
-    const nome = $("nNome").value.trim(), papel = $("nPapel").value, b = ev.submitter || ev.target.querySelector("button");
+    const nome = $("nNome").value.trim(), usuario = $("nUsuario").value.trim(), senha = $("nSenha").value.trim(), papel = $("nPapel").value, b = ev.submitter || ev.target.querySelector("button");
+    if (senha && senha.length < 6) return aviso("A senha precisa ter pelo menos 6 caracteres.");
     b.disabled = true;
-    try { const r = await post({ acao: "usuarios.criar", nome, papel }); const lista = await Acesso.api("/api/config"); C = lista; render(); mostrarCodigo(nome, r.codigo); }
+    try { const r = await post({ acao: "usuarios.criar", nome, usuario, senha, papel }); const lista = await Acesso.api("/api/config"); C = lista; render(); mostrarAcesso(nome, r.usuario, r.senha, "Acesso de"); }
     catch (e) { if (!e.login) aviso(e.message); b.disabled = false; }
   };
   $("mSalvar").onclick = ev => rodar(ev.target, () => post({ acao: "meta.salvar", token: $("mToken").value, conta: $("mConta").value, pageToken: $("mPage").value, formularios: $("mForms").value }), "Meta salva. Clique em Testar agora.");
@@ -295,22 +308,24 @@ function ligar() {
   $("wSegredo").onclick = ev => { if (confirm("Gerar novo segredo? As URLs coladas no Tintim e na API param de funcionar até você colar as novas.")) rodar(ev.target, () => post({ acao: "webhook.novoSegredo" }), "Novo segredo gerado. Atualize as URLs."); };
 }
 
-function mostrarCodigo(nome, codigo) {
+function mostrarAcesso(nome, usuario, senha, titulo) {
   const b = document.getElementById("boxCodigo");
-  const link = location.origin + "/?k=" + encodeURIComponent(codigo);
-  b.innerHTML = `Código de <b style="font-family:inherit;font-size:inherit;letter-spacing:0">${esc(nome)}</b>: <b>${esc(codigo)}</b>
-    <div class="linha" style="margin-top:8px"><button class="btnp" id="cCod">Copiar código</button><button class="btnp" id="cLink">Copiar link de entrada</button></div>
-    <div class="mini">Envie para a pessoa agora. Por segurança ele não aparece de novo.</div>`;
+  const link = location.origin;
+  const msg = "Seu acesso ao painel comercial:\n" + link + "\nUsuário: " + usuario + "\nSenha: " + senha + "\n\nNo primeiro acesso, clique em \"Trocar senha\" (ao lado do seu nome) e escolha a sua.";
+  b.innerHTML = `${esc(titulo)} <b style="font-family:inherit;font-size:inherit;letter-spacing:0">${esc(nome)}</b>
+    <div class="par"><div><span>Usuário</span><b>${esc(usuario)}</b></div><div><span>Senha</span><b>${esc(senha)}</b></div></div>
+    <div class="linha" style="margin-top:8px"><button class="btnp" id="cMsg">Copiar mensagem com link, usuário e senha</button><button class="btnp" id="cSenha">Copiar senha</button></div>
+    <div class="mini">Envie para a pessoa agora. Por segurança a senha não aparece de novo.</div>`;
   b.style.display = "block";
-  document.getElementById("cCod").onclick = () => copiar(codigo);
-  document.getElementById("cLink").onclick = () => copiar(link);
+  document.getElementById("cMsg").onclick = () => copiar(msg);
+  document.getElementById("cSenha").onclick = () => copiar(senha);
   b.scrollIntoView({ behavior: "smooth", block: "center" });
 }
 
 const DEMO_DADOS = {
   usuario: { nome: "Allvance", papel: "admin" },
-  usuarios: [{ linha: 2, nome: "Daniel", papel: "edita", ativo: true, criadoEm: "17/12/2026", criadoPor: "Allvance" }, { linha: 3, nome: "Sr. João", papel: "ver", ativo: true, criadoEm: "17/12/2026", criadoPor: "Allvance" }, { linha: 4, nome: "Estagiário", papel: "edita", ativo: false, criadoEm: "10/12/2026", criadoPor: "Allvance" }],
-  mestres: [{ nome: "Allvance", papel: "admin" }],
+  usuarios: [{ linha: 2, nome: "Daniel", usuario: "daniel", papel: "edita", ativo: true, criadoEm: "17/12/2026", criadoPor: "Allvance" }, { linha: 3, nome: "Sr. João", usuario: "joao", papel: "ver", ativo: true, criadoEm: "17/12/2026", criadoPor: "Allvance" }, { linha: 4, nome: "Estagiário", usuario: "estagiario", papel: "edita", ativo: false, criadoEm: "10/12/2026", criadoPor: "Allvance" }],
+  mestres: [{ nome: "Allvance", usuario: "allvance", papel: "admin" }],
   meta: { temToken: true, conta: "1234567890", ultimo: "17/12/2026 06:00", total: 0, formularios: "" },
   muse: { ultimo: "17/12/2026 15:40", total: 12, planilha: "#" },
   webhook: { tintim: { ultimo: "", total: 0 }, whatsapp: { ultimo: "", total: 0 } },

@@ -1,6 +1,5 @@
 // Tela Configurações: usuários e integrações. Só para papel "admin".
-const crypto = require("crypto");
-const { quem, script, hashCodigo, PAPEIS } = require("./_acesso");
+const { quem, script, mestres, slug, hashSenha, validaSenha, senhaGerada, PAPEIS, cache } = require("./_acesso");
 
 async function lerCorpo(req) {
   if (req.body && typeof req.body === "object") return req.body;
@@ -10,17 +9,10 @@ async function lerCorpo(req) {
   return JSON.parse(Buffer.concat(partes).toString("utf8") || "{}");
 }
 
-function novoCodigo(nome) {
-  const base = String(nome || "user").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z]/g, "").slice(0, 8) || "user";
-  const c = "abcdefghjkmnpqrstuvwxyz23456789";
-  let s = ""; for (let i = 0; i < 6; i++) s += c[crypto.randomInt(c.length)];
-  return base + "-" + s;
-}
-
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const usuario = await quem(req);
-  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
+  if (!usuario) { res.status(401).json({ erro: "Entre com seu usuário e senha." }); return; }
   if (!usuario.admin) { res.status(403).json({ erro: "Só administradores acessam as configurações." }); return; }
   try {
     if (req.method === "GET") {
@@ -30,7 +22,7 @@ module.exports = async (req, res) => {
       delete j.webhook.segredo;
       j.usuario = usuario;
       j.cliente = { nome: process.env.CLIENTE_NOME || "Cliente" };
-      j.mestres = String(process.env.ACESSOS || "").split(";").map(x => x.split(":")).filter(p => p[0] && p[1]).map(p => ({ nome: p[0].trim(), papel: (p[2] || "ver").trim() }));
+      j.mestres = mestres().map(m => ({ nome: m.nome, usuario: m.usuario, papel: m.papel }));
       res.status(200).json(j);
       return;
     }
@@ -39,18 +31,23 @@ module.exports = async (req, res) => {
     switch (d.acao) {
       case "usuarios.criar": {
         if (!PAPEIS.includes(d.papel)) throw new Error("Papel inválido.");
-        const codigo = novoCodigo(d.nome);
-        await script({ acao: "usuarios.criar", nome: String(d.nome || "").slice(0, 60), papel: d.papel, hash: hashCodigo(codigo), por });
-        res.status(200).json({ ok: true, codigo }); return;
+        const nome = String(d.nome || "").trim().slice(0, 60), login = slug(d.usuario || d.nome);
+        if (!login) throw new Error("Informe o usuário (letras e números).");
+        const senha = d.senha ? validaSenha(d.senha) : senhaGerada();
+        await script({ acao: "usuarios.criar", nome, usuario: login, papel: d.papel, hash: hashSenha(senha), por });
+        res.status(200).json({ ok: true, nome, usuario: login, senha }); return;
       }
-      case "usuarios.novoCodigo": {
-        const codigo = novoCodigo(d.nome);
-        await script({ acao: "usuarios.editar", linha: Number(d.linha), hash: hashCodigo(codigo), por });
-        res.status(200).json({ ok: true, codigo }); return;
+      case "usuarios.senha": {
+        const senha = d.senha ? validaSenha(d.senha) : senhaGerada();
+        const r = await script({ acao: "usuarios.editar", linha: Number(d.linha), hash: hashSenha(senha), por });
+        if (r.usuario) cache.delete(r.usuario);
+        res.status(200).json({ ok: true, usuario: r.usuario, senha }); return;
       }
-      case "usuarios.editar":
-        await script({ acao: "usuarios.editar", linha: Number(d.linha), papel: PAPEIS.includes(d.papel) ? d.papel : undefined, ativo: typeof d.ativo === "boolean" ? d.ativo : undefined, por });
+      case "usuarios.editar": {
+        const r = await script({ acao: "usuarios.editar", linha: Number(d.linha), papel: PAPEIS.includes(d.papel) ? d.papel : undefined, ativo: typeof d.ativo === "boolean" ? d.ativo : undefined, por });
+        if (r.usuario) cache.delete(r.usuario);
         res.status(200).json({ ok: true }); return;
+      }
       case "meta.salvar":
         await script({ acao: "meta.salvar", token: d.token ? String(d.token).trim() : "", conta: d.conta !== undefined ? String(d.conta) : undefined,
           pageToken: d.pageToken ? String(d.pageToken).trim() : "", formularios: d.formularios !== undefined ? String(d.formularios) : undefined, limpar: !!d.limpar });
@@ -61,6 +58,6 @@ module.exports = async (req, res) => {
         res.status(400).json({ erro: "Ação desconhecida." });
     }
   } catch (e) {
-    res.status(502).json({ erro: e.message });
+    res.status(/senha|usuário|papel/i.test(e.message) ? 400 : 502).json({ erro: e.message });
   }
 };

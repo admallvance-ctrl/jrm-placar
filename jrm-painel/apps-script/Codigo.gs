@@ -372,7 +372,7 @@ function rodarCada5min() {
 
 /* ------------------------------------------------------------------
  * CONFIGURAÇÕES (tela Configurações do painel)
- * Usuários ficam na aba "Usuários" (o código é guardado só como hash).
+ * Usuários ficam na aba "Usuários" (a senha é guardada só como hash, feito no Vercel).
  * Tokens e status ficam nas propriedades do script, fora da planilha.
  * ------------------------------------------------------------------ */
 const props = () => PropertiesService.getScriptProperties();
@@ -384,17 +384,20 @@ function marcar(fonte, n) {
   if (fonte === 'meta') cfgSet('meta_erro', '');
 }
 
-const COLS_USU = ['Nome', 'Papel', 'Código (hash)', 'Ativo', 'Criado em', 'Criado por'];
+const COLS_USU = ['Nome', 'Papel', 'Senha (hash)', 'Ativo', 'Criado em', 'Criado por', 'Usuário'];
 function abaUsuarios() {
   const ss = planilha();
   let sh = ss.getSheetByName('Usuários');
   if (!sh) { sh = ss.insertSheet('Usuários'); sh.appendRow(COLS_USU); sh.setFrozenRows(1); }
+  else if (sh.getRange(1, 7).getValue() !== 'Usuário') sh.getRange(1, 1, 1, COLS_USU.length).setValues([COLS_USU]);
   return sh;
 }
+// login: sem acento, minúsculo, só letras, números, ponto, hífen e _ ("Sr. João" -> "sr.joao")
+function slugUsuario(s) { return String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9._-]/g, '').slice(0, 40); }
 function lerUsuarios() {
   const sh = abaUsuarios();
   if (sh.getLastRow() < 2) return [];
-  return sh.getRange(2, 1, sh.getLastRow() - 1, 6).getValues().map((r, i) => ({ linha: i + 2, nome: String(r[0]), papel: String(r[1] || 'ver'), hash: String(r[2]), ativo: r[3] !== false && String(r[3]).toLowerCase() !== 'não', criadoEm: r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'dd/MM/yyyy') : String(r[4] || ''), criadoPor: String(r[5] || '') })).filter(u => u.nome);
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 7).getValues().map((r, i) => ({ linha: i + 2, nome: String(r[0]), papel: String(r[1] || 'ver'), hash: String(r[2]), ativo: r[3] !== false && String(r[3]).toLowerCase() !== 'não', criadoEm: r[4] instanceof Date ? Utilities.formatDate(r[4], TZ, 'dd/MM/yyyy') : String(r[4] || ''), criadoPor: String(r[5] || ''), usuario: slugUsuario(r[6]) || slugUsuario(r[0]).replace(/\./g, '') })).filter(u => u.nome);
 }
 const PAPEIS = ['admin', 'edita', 'ver'];
 
@@ -407,15 +410,16 @@ function segredoWebhook() { let s = cfg('webhook_segredo'); if (!s) { s = novoSe
 
 function acao(d) {
   const a = d.acao, por = String(d.por || '');
-  if (a === 'login') {
-    const u = lerUsuarios().find(x => x.ativo && x.hash && x.hash === d.hash);
-    return u ? { usuario: { nome: u.nome, papel: u.papel } } : { usuario: null };
+  if (a === 'usuarios.buscar') {
+    const lista = lerUsuarios().filter(x => x.usuario === slugUsuario(d.usuario));
+    const u = lista.find(x => x.ativo) || lista[0];
+    return { usuario: u ? { linha: u.linha, nome: u.nome, usuario: u.usuario, papel: u.papel, hash: u.hash, ativo: u.ativo } : null };
   }
   if (a === 'config.ler') {
     const muse = PLANILHA_MUSE_ID ? 'https://docs.google.com/spreadsheets/d/' + PLANILHA_MUSE_ID + '/edit' : '';
     const st = f => ({ ultimo: cfg(f + '_ultimo'), total: Number(cfg(f + '_total') || 0) });
     return {
-      usuarios: lerUsuarios().map(u => ({ linha: u.linha, nome: u.nome, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm, criadoPor: u.criadoPor })),
+      usuarios: lerUsuarios().map(u => ({ linha: u.linha, nome: u.nome, usuario: u.usuario, papel: u.papel, ativo: u.ativo, criadoEm: u.criadoEm, criadoPor: u.criadoPor })),
       meta: Object.assign(st('meta'), { conta: cfg('meta_conta') || META_CONTA_FIXA, temToken: !!(cfg('meta_token') || META_TOKEN_FIXO), erro: cfg('meta_erro'),
         temPageToken: !!(cfg('meta_page_token') || META_PAGE_TOKEN_FIXO), formularios: cfg('meta_formularios') || META_FORMULARIOS_FIXOS.join(',') }),
       muse: Object.assign(st('muse'), { planilha: muse }),
@@ -425,21 +429,24 @@ function acao(d) {
     };
   }
   if (a === 'usuarios.criar') {
-    const nome = String(d.nome || '').trim().slice(0, 60), papel = PAPEIS.indexOf(d.papel) >= 0 ? d.papel : 'ver';
+    const nome = String(d.nome || '').trim().slice(0, 60), papel = PAPEIS.indexOf(d.papel) >= 0 ? d.papel : 'ver', usuario = slugUsuario(d.usuario || nome);
     if (!nome) throw new Error('Informe o nome.');
-    if (!d.hash) throw new Error('Código ausente.');
-    if (lerUsuarios().some(u => u.nome.toLowerCase() === nome.toLowerCase() && u.ativo)) throw new Error('Já existe um usuário ativo com esse nome.');
-    abaUsuarios().appendRow([nome, papel, d.hash, 'sim', new Date(), por]);
-    return { ok: true };
+    if (!usuario) throw new Error('Informe o usuário.');
+    if (!d.hash) throw new Error('Senha ausente.');
+    if (lerUsuarios().some(u => u.ativo && u.usuario === usuario)) throw new Error('Já existe um usuário ativo "' + usuario + '". Escolha outro.');
+    abaUsuarios().appendRow([nome, papel, d.hash, 'sim', new Date(), por, usuario]);
+    return { ok: true, usuario: usuario };
   }
   if (a === 'usuarios.editar') {
     const u = lerUsuarios().find(x => x.linha === Number(d.linha));
     if (!u) throw new Error('Usuário não encontrado.');
     const sh = abaUsuarios();
+    if (d.ativo === true && !u.ativo && lerUsuarios().some(x => x.ativo && x.usuario === u.usuario)) throw new Error('Já existe outro usuário ativo "' + u.usuario + '".');
     if (d.papel && PAPEIS.indexOf(d.papel) >= 0) sh.getRange(u.linha, 2).setValue(d.papel);
     if (d.hash) sh.getRange(u.linha, 3).setValue(d.hash);
     if (d.ativo !== undefined) sh.getRange(u.linha, 4).setValue(d.ativo ? 'sim' : 'não');
-    return { ok: true };
+    if (!String(sh.getRange(u.linha, 7).getValue())) sh.getRange(u.linha, 7).setValue(u.usuario);
+    return { ok: true, usuario: u.usuario };
   }
   if (a === 'meta.salvar') {
     if (d.token !== undefined && d.token !== '') cfgSet('meta_token', d.token);
