@@ -456,6 +456,7 @@ function acao(d) {
   if (a === 'automacoes.instalar') { instalarAutomacoes(); return { ok: true }; }
   if (a === 'webhook.novoSegredo') { cfgSet('webhook_segredo', novoSegredo(24)); return { ok: true }; }
   if (a === 'webhook') return receberWebhook(d);
+  if (/^(orcamentos|precos)\./.test(a)) return acaoOrcamentos(d);
   throw new Error('Ação desconhecida: ' + a);
 }
 
@@ -483,4 +484,243 @@ function receberWebhook(d) {
     obs: [n.campanha ? 'Campanha: ' + n.campanha : '', n.texto ? 'Primeira mensagem: ' + n.texto : ''].filter(String).join(' | ').slice(0, 500), alteradoPor: rotulo }] });
   marcar('wh_' + fonte, 1);
   return { ok: true, criado: true };
+}
+
+
+/* ------------------------------------------------------------------
+ * ORÇAMENTOS (tela /orcamentos do painel)
+ * Aba "Orçamentos": um orçamento por linha (itens em texto e em JSON).
+ * Aba "Tabela de preços": valor sugerido por tipo + serviço.
+ * Todo orçamento salvo cria ou atualiza o lead no funil (aba Leads), achando pelo WhatsApp.
+ * As abas são criadas sozinhas na primeira vez que a tela abre.
+ * ------------------------------------------------------------------ */
+const COLS_ORC = ['Número', 'Data', 'Situação', 'Entregue', 'Cliente', 'WhatsApp', 'CPF/CNPJ', 'Endereço', 'Colaborador', 'Origem',
+  'Itens', 'Total (R$)', 'Se comprasse novo (R$)', 'Prazo (dias úteis)', 'Garantia (dias)', 'Validade (dias)', 'Observação',
+  'Motivo (não fechou)', 'Enviado em', 'Linha do lead', 'Itens (JSON)', 'Criado por', 'Atualizado', 'ID'];
+const CH_ORC = ['numero', 'data', 'status', 'entregue', 'nome', 'tel', 'doc', 'end', 'colab', 'origem',
+  'itensTexto', 'tot', 'novo', 'prazo', 'gar', 'valid', 'obs', 'motivo', 'enviado', 'linhaLead', 'itensJson', 'criadoPor', 'atualizado', 'id'];
+const SITUACOES = ['Sem resposta', 'Fechado', 'Não fechou'];
+const COLS_PRECO = ['Tipo', 'Serviço', 'Detalhe', 'Preço (R$)'];
+// Ponto de partida: preços do site da JRM e do app de orçamentos. Ajustáveis na tela Orçamentos > Tabela de preços.
+const PRECOS_INICIAIS = [
+  ['ERGONÔMICA NR17', 'reforma completa', '', 320], ['ERGONÔMICA NR17', 'mecanismo e tapeçaria', 'Tapeçaria completa + pistão + rodízio', 320],
+  ['PRESIDENTE', 'reforma completa', '', 450], ['DIRETOR', 'reforma completa', '', 250], ['DIRETOR', 'troca de peça', 'Troca de pistão', 120],
+  ['CAIXA', 'reforma completa', '', 300], ['COSTURA', 'reforma completa', '', 300], ['SECRETÁRIA', 'reforma completa', 'Com braço', 220],
+  ['SECRETÁRIA', 'tapeçaria', 'Sem braço', 180], ['SECRETÁRIA', 'venda (produto do estoque)', 'Produto do estoque, pronta entrega', 220],
+  ['DIGITADOR', 'reforma completa', 'Reforma completa', 220], ['FIXA TECIDO', 'reforma completa', '', 120]
+];
+
+function abaCriada(nome, cols, semente) {
+  const ss = planilha();
+  let sh = ss.getSheetByName(nome);
+  if (!sh) {
+    sh = ss.insertSheet(nome); sh.appendRow(cols); sh.setFrozenRows(1);
+    sh.getRange(1, 1, 1, cols.length).setFontWeight('bold');
+    if (semente && semente.length) sh.getRange(2, 1, semente.length, cols.length).setValues(semente);
+  }
+  return sh;
+}
+
+function lerPrecos() {
+  const sh = abaCriada('Tabela de preços', COLS_PRECO, PRECOS_INICIAIS);
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, 4).getValues().map((r, i) => ({ linha: i + 2, tipo: String(r[0] || ''), serv: String(r[1] || ''), det: String(r[2] || ''), val: Number(r[3]) || 0 }))
+    .filter(x => x.tipo);
+}
+
+function lerOrcamentos() {
+  const sh = abaCriada('Orçamentos', COLS_ORC);
+  if (sh.getLastRow() < 2) return [];
+  return sh.getRange(2, 1, sh.getLastRow() - 1, COLS_ORC.length).getValues().map((r, i) => {
+    const o = { linhaOrc: i + 2 };
+    CH_ORC.forEach((k, j) => { const v = r[j]; o[k] = v instanceof Date ? Utilities.formatDate(v, TZ, k === 'atualizado' ? "yyyy-MM-dd'T'HH:mm" : 'yyyy-MM-dd') : v; });
+    try { o.itens = JSON.parse(o.itensJson || '[]'); } catch (e) { o.itens = []; }
+    delete o.itensJson;
+    o.entregue = o.entregue === true || String(o.entregue).toLowerCase() === 'sim';
+    o.numero = String(o.numero);
+    return o;
+  }).filter(o => o.id);
+}
+
+const numBR = v => { if (typeof v === 'number') return v; const n = Number(String(v == null ? '' : v).replace(',', '.')); return isNaN(n) ? 0 : n; };
+const rankEtapa = e => { const m = String(e || '').match(/^(\d) /); return m ? Number(m[1]) : 0; };
+const NAO_CADEIRA = /MESA|GAVETEIRO|ARMÁRIO|ARQUIVO|PRATELEIRA|ESTANTE|COPEIRA|BALCÃO/i;
+
+// Etapa do funil que o orçamento representa. O lead nunca volta de etapa.
+function etapaDoOrcamento(o) {
+  if (o.status === 'Fechado') return o.entregue ? '6 Entregue e pago' : '5 Fechado';
+  if (o.status === 'Não fechou') return 'Perdido';
+  return '4 Orçamento enviado';
+}
+
+function sincronizarLead(o, por) {
+  const chave = digitos(o.tel).slice(-8);
+  const leads = listar().leads;
+  let lead = null;
+  if (Number(o.linhaLead) >= 2) lead = leads.find(l => l.linha === Number(o.linhaLead) && (!chave || digitos(l.whatsapp).slice(-8) === chave || !l.whatsapp)) || null;
+  if (!lead && chave) lead = leads.find(l => digitos(l.whatsapp).slice(-8) === chave) || null;
+  if (!lead && !chave && o.nome) lead = leads.find(l => String(l.nome || '').trim().toLowerCase() === String(o.nome).trim().toLowerCase()) || null;
+  const itens = o.itens || [];
+  const cadeiras = itens.filter(it => !NAO_CADEIRA.test(it.tipo) && !/entrega/i.test(it.serv));
+  const qtd = cadeiras.reduce((s, it) => s + (Number(it.qtd) || 0), 0);
+  const resumo = itens.filter(it => !/entrega/i.test(it.serv)).map(it => (Number(it.qtd) > 1 ? it.qtd + 'x ' : '') + String(it.tipo || '').toLowerCase()).join(', ').slice(0, 200);
+  const soVenda = itens.length && itens.every(it => /venda|entrega/i.test(it.serv));
+  const alvo = etapaDoOrcamento(o);
+  const tipoCli = digitos(o.doc).length === 14 ? 'Empresa' : (digitos(o.doc).length === 11 ? 'Pessoa física' : '');
+  const ref = 'Orçamento ' + o.numero;
+  const mud = {};
+  if (!lead) {
+    Object.assign(mud, { nome: o.nome, whatsapp: digitos(o.tel), origem: o.origem || '', interesse: soVenda ? 'Compra' : 'Reforma',
+      cadeiras: resumo, qtd: qtd || '', cliente: tipoCli, cidade: cidadeDoEndereco(o.end), atendente: o.colab || '',
+      etapa: alvo === 'Perdido' ? 'Perdido' : alvo, dataEntrada: o.data, dataOrcamento: o.data, valorOrcamento: o.tot, obs: ref });
+    if (rankEtapa(alvo) >= 5) Object.assign(mud, { valorFechado: o.tot, dataFechamento: hojeTxt() });
+    if (alvo === 'Perdido') Object.assign(mud, { parouEm: '4 Orçamento enviado', motivo: o.motivo || '' });
+  } else {
+    const atual = lead.etapa || '1 Lead', ra = rankEtapa(atual), rn = rankEtapa(alvo);
+    mud.linha = lead.linha;
+    mud.valorOrcamento = o.tot;
+    if (!lead.dataOrcamento) mud.dataOrcamento = o.data;
+    if (resumo) mud.cadeiras = resumo;
+    if (qtd) mud.qtd = qtd;
+    if (!lead.nome && o.nome) mud.nome = o.nome;
+    if (!lead.whatsapp && o.tel) mud.whatsapp = digitos(o.tel);
+    if (!lead.origem && o.origem) mud.origem = o.origem;
+    if (!lead.cidade && o.end) mud.cidade = cidadeDoEndereco(o.end);
+    if (!lead.interesse) mud.interesse = soVenda ? 'Compra' : 'Reforma';
+    if (!lead.cliente && tipoCli) mud.cliente = tipoCli;
+    if (!lead.atendente && o.colab) mud.atendente = o.colab;
+    if (String(lead.obs || '').indexOf(ref) < 0) mud.obs = ((lead.obs ? lead.obs + ' | ' : '') + ref).slice(0, 500);
+    if (alvo === 'Perdido') {
+      if (ra <= 4 && atual !== 'Perdido') Object.assign(mud, { etapa: 'Perdido', parouEm: ra ? atual : '4 Orçamento enviado', motivo: o.motivo || lead.motivo || '' });
+    } else if (rn > ra || atual === 'Perdido') {
+      mud.etapa = alvo;
+    }
+    if (rn >= 5 && rankEtapa(mud.etapa || atual) >= 5) { mud.valorFechado = o.tot; if (!lead.dataFechamento) mud.dataFechamento = hojeTxt(); }
+  }
+  mud.alteradoPor = ref + ' · ' + por;
+  const r = gravar({ leads: [mud] });
+  return { linha: r.linhas[0], novo: !lead, etapa: mud.etapa || (lead && lead.etapa) || '' };
+}
+const hojeTxt = () => Utilities.formatDate(new Date(), TZ, 'yyyy-MM-dd');
+function cidadeDoEndereco(end) {
+  const s = String(end || '');
+  const m = s.match(/(Bauru|Jaú|Jau|Ibitinga|Agudos|Pederneiras|Lençóis Paulista|Piratininga|Botucatu|Marília|Marilia|Arealva|Duartina)/i);
+  if (m) return m[1];
+  const p = s.split(/[,\-–\/]/).map(x => x.trim()).filter(String);
+  return p.length > 1 ? p[p.length - 1].replace(/\bSP\b/i, '').trim().slice(0, 40) : '';
+}
+
+function limparOrcamento(e) {
+  const itens = (Array.isArray(e.itens) ? e.itens : []).slice(0, 80).map(it => ({
+    tipo: String(it.tipo || '').slice(0, 60), serv: String(it.serv || '').slice(0, 60), det: String(it.det || '').slice(0, 200),
+    qtd: Math.max(1, Math.round(numBR(it.qtd)) || 1), val: Math.max(0, numBR(it.val))
+  })).filter(it => it.tipo);
+  const tot = Math.round(itens.reduce((s, it) => s + it.qtd * it.val, 0) * 100) / 100;
+  return {
+    id: String(e.id || '').slice(0, 60), numero: String(e.numero || '').slice(0, 30), data: String(e.data || hojeTxt()).slice(0, 10),
+    status: SITUACOES.indexOf(e.status) >= 0 ? e.status : 'Sem resposta', entregue: !!e.entregue,
+    nome: String(e.nome || '').trim().slice(0, 120), tel: String(e.tel || '').slice(0, 30), doc: String(e.doc || '').slice(0, 30),
+    end: String(e.end || '').slice(0, 200), colab: String(e.colab || '').slice(0, 60), origem: String(e.origem || '').slice(0, 60),
+    itens: itens, tot: tot, novo: Math.max(0, numBR(e.novo)) || '', prazo: Math.max(1, Math.round(numBR(e.prazo)) || 1),
+    gar: Math.max(0, Math.round(numBR(e.gar))), valid: Math.max(1, Math.round(numBR(e.valid)) || 7), obs: String(e.obs || '').slice(0, 800),
+    motivo: String(e.motivo || '').slice(0, 60), enviado: String(e.enviado || '').slice(0, 10), linhaLead: Number(e.linhaLead) || ''
+  };
+}
+
+function salvarOrcamento(d) {
+  const por = String(d.por || '');
+  const o = limparOrcamento(d.orcamento || {});
+  if (!o.nome) throw new Error('Preencha o nome do cliente.');
+  if (!o.itens.length) throw new Error('Adicione pelo menos um item.');
+  const lock = LockService.getScriptLock(); lock.waitLock(20000);
+  let linhaOrc;
+  try {
+    const sh = abaCriada('Orçamentos', COLS_ORC);
+    const lista = lerOrcamentos();
+    const existente = o.id ? lista.find(x => x.id === o.id) : null;
+    if (existente) {
+      linhaOrc = existente.linhaOrc; o.numero = existente.numero; o.criadoPor = existente.criadoPor;
+      if (!o.linhaLead) o.linhaLead = existente.linhaLead || '';
+      if (!o.enviado) o.enviado = existente.enviado || '';
+    } else {
+      if (!o.id) o.id = Utilities.getUuid();
+      const ano = o.data.slice(0, 4);
+      if (!o.numero || lista.some(x => x.numero === o.numero)) {
+        const seq = lista.reduce((m, x) => { const p = String(x.numero).match(/ORC-(\d{4})-(\d+)/); return p && p[1] === ano ? Math.max(m, Number(p[2])) : m; }, 0);
+        o.numero = 'ORC-' + ano + '-' + String(seq + 1).padStart(4, '0');
+      }
+      o.criadoPor = por; linhaOrc = Math.max(sh.getLastRow(), 1) + 1;
+    }
+    o.atualizado = new Date();
+    o.itensTexto = o.itens.map(it => it.qtd + 'x ' + it.tipo + ' — ' + it.serv + (it.det ? ' (' + it.det + ')' : '') + ': R$ ' + (it.qtd * it.val).toFixed(2).replace('.', ',')).join('\n').slice(0, 5000);
+    o.itensJson = JSON.stringify(o.itens);
+    const linha = CH_ORC.map(k => {
+      if (k === 'data') return new Date(o.data + 'T12:00:00');
+      if (k === 'entregue') return o.entregue ? 'sim' : 'não';
+      return o[k] === undefined ? '' : o[k];
+    });
+    sh.getRange(linhaOrc, 1, 1, 1).setNumberFormat('@');
+    sh.getRange(linhaOrc, 1, 1, COLS_ORC.length).setValues([linha]);
+  } finally { lock.releaseLock(); }
+  let lead = null;
+  if (!d.semLead) {
+    try {
+      lead = sincronizarLead(o, por);
+      if (lead && lead.linha && Number(o.linhaLead) !== lead.linha) abaCriada('Orçamentos', COLS_ORC).getRange(linhaOrc, CH_ORC.indexOf('linhaLead') + 1).setValue(lead.linha);
+    } catch (err) { lead = { erro: String(err && err.message || err) }; }
+  }
+  return { ok: true, id: o.id, numero: o.numero, lead: lead };
+}
+
+function acaoOrcamentos(d) {
+  const a = d.acao, por = String(d.por || '');
+  if (a === 'orcamentos.listar') {
+    return { orcamentos: lerOrcamentos(), precos: lerPrecos(), meta: Number(cfg('orc_meta') || 0),
+      leads: listar().leads.filter(l => l.nome || l.whatsapp).map(l => ({ linha: l.linha, nome: l.nome, whatsapp: l.whatsapp, cidade: l.cidade, origem: l.origem, etapa: l.etapa, atendente: l.atendente })) };
+  }
+  if (a === 'orcamentos.salvar') return salvarOrcamento(d);
+  if (a === 'orcamentos.situacao') {
+    const o = lerOrcamentos().find(x => x.id === d.id);
+    if (!o) throw new Error('Orçamento não encontrado.');
+    if (d.status !== undefined) o.status = d.status;
+    if (d.entregue !== undefined) o.entregue = !!d.entregue;
+    if (d.motivo !== undefined) o.motivo = d.motivo;
+    if (d.enviado) o.enviado = hojeTxt();
+    return salvarOrcamento({ por: por, orcamento: o, semLead: !!d.semLead });
+  }
+  if (a === 'orcamentos.excluir') {
+    const lock = LockService.getScriptLock(); lock.waitLock(20000);
+    try {
+      const o = lerOrcamentos().find(x => x.id === d.id);
+      if (!o) throw new Error('Orçamento não encontrado.');
+      const sh = abaCriada('Orçamentos', COLS_ORC);
+      const lixo = abaCriada('Orçamentos excluídos', ['Excluído em', 'Excluído por'].concat(COLS_ORC));
+      lixo.appendRow([new Date(), por].concat(sh.getRange(o.linhaOrc, 1, 1, COLS_ORC.length).getValues()[0]));
+      sh.deleteRow(o.linhaOrc);
+      return { ok: true };
+    } finally { lock.releaseLock(); }
+  }
+  if (a === 'orcamentos.importar') {
+    // Orçamentos do app antigo (cópia de segurança). Mantém número e situação; o funil só recebe se pedir.
+    const ids = new Set(lerOrcamentos().map(x => x.id));
+    let n = 0, pulados = 0, erros = 0;
+    (d.orcamentos || []).slice(0, 500).forEach(o => {
+      if (o.id && ids.has(o.id)) { pulados++; return; }
+      try { salvarOrcamento({ por: por, orcamento: o, semLead: !d.lancarLeads }); n++; } catch (e) { erros++; }
+    });
+    return { ok: true, importados: n, jaExistiam: pulados, erros: erros };
+  }
+  if (a === 'orcamentos.meta') { cfgSet('orc_meta', Math.max(0, numBR(d.meta)) || ''); return { ok: true }; }
+  if (a === 'precos.salvar') {
+    const sh = abaCriada('Tabela de preços', COLS_PRECO, PRECOS_INICIAIS);
+    const p = d.preco || {};
+    const linha = [String(p.tipo || '').slice(0, 60), String(p.serv || '').slice(0, 60), String(p.det || '').slice(0, 200), Math.max(0, numBR(p.val))];
+    if (!linha[0]) throw new Error('Informe o tipo.');
+    const n = Number(p.linha);
+    if (p.excluir && n >= 2) { sh.deleteRow(n); return { ok: true }; }
+    if (n >= 2 && n <= sh.getLastRow()) sh.getRange(n, 1, 1, 4).setValues([linha]);
+    else sh.appendRow(linha);
+    return { ok: true };
+  }
+  throw new Error('Ação desconhecida: ' + a);
 }
