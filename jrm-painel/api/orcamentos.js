@@ -15,7 +15,7 @@ const ACOES = ["orcamentos.salvar", "orcamentos.situacao", "orcamentos.excluir",
 module.exports = async (req, res) => {
   res.setHeader("Cache-Control", "no-store");
   const usuario = await quem(req);
-  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
+  if (!usuario) { res.status(401).json({ erro: "Entre com seu usuário e senha." }); return; }
   try {
     if (req.method === "GET") {
       const j = await script({ acao: "orcamentos.listar" });

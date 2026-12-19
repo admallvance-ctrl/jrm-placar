@@ -3,15 +3,15 @@
 - `/` Placar: funil, conversões, faturamento, investimento, retorno, origem, atendentes. Lê a aba "Dados do painel" publicada como CSV.
 - `/leads` Funil de leads: uma coluna por etapa, ficha de cada cliente, novo lead, botão de WhatsApp e importação do relatório do Muse. Lê e grava a aba "Leads" pelo script da planilha.
 - `/orcamentos` Orçamentos (veio do app jrmoveis.netlify.app): monta o orçamento por tipo de cadeira/móvel + serviço, sugere o valor (tabela de preços ou último orçamento igual), gera a folha com a logo da JRM, PDF e mensagem pronta no WhatsApp. Lista de orçamentos (sem resposta, na bancada, entregue, não fechou), controle do mês com meta e tabela de preços. **Todo orçamento salvo cria ou atualiza o lead no funil** pelo WhatsApp: Sem resposta = Orçamento enviado, Fechou = Fechado, Entregue = Entregue e pago, Não fechou = Perdido (com motivo). O lead nunca volta de etapa.
-- `/config` Configurações (só administradores): criar usuários, trocar acesso, gerar novo código, desativar; ligar Meta Ads, Muse, Tintim e WhatsApp API (Evolution, Stevo).
+- `/config` Configurações (só administradores): criar usuários com usuário e senha, trocar acesso, redefinir senha, desativar; ligar Meta Ads, Muse, Tintim e WhatsApp API (Evolution, Stevo).
 - Prévia sem dados reais: `/?demo=1`, `/leads?demo=1`, `/orcamentos?demo=1` e `/config?demo=1`.
 
 ## Variáveis no Vercel (Settings > Environment Variables)
 | Variável | O que é |
 |---|---|
 | `PLANILHA_CSV_URL` | Link CSV da aba "Dados do painel" (Arquivo > Compartilhar > Publicar na Web, só essa aba) |
-| `ACESSOS` | Um código por pessoa, separados por `;`, no formato `Nome:código:papel`. Papel `admin` também abre Configurações; `edita` move e edita leads; `ver` só visualiza. Use para os acessos fixos (Allvance como `admin`); os demais podem ser criados na tela Configurações. Todos veem placar e funil. Ex.: `Sr. João:joao-8k2p:ver;Daniel:dan-4h7q:edita;William:wil-9x3m:edita;Allvance:allv-2w6t:edita` |
-| `PAINEL_CHAVE`, `VENDEDOR_CHAVE` | Antigas, continuam valendo (só ver / edita). Podem ser apagadas depois que todos usarem o código próprio |
+| `ACESSOS` | Acessos fixos de emergência, que não dependem da planilha (deixe só a Allvance como `admin`). Formato `Nome:senha:papel` (o usuário vira o nome sem acento, espaço e ponto: `Allvance` → `allvance`, `Sr. João` → `srjoao`) ou `Nome:usuario:senha:papel`. Separe por `;`. Papel `admin` abre Configurações; `edita` move e edita leads; `ver` só visualiza. As demais pessoas são criadas na tela Configurações |
+| `SESSAO_SEGREDO` | Opcional: texto longo e aleatório que assina as sessões. Se não existir, usa o `APPS_SCRIPT_TOKEN`. Trocar desconecta todo mundo |
 | `APPS_SCRIPT_URL` | URL do app da Web do script da planilha (termina em /exec) |
 | `APPS_SCRIPT_TOKEN` | A mesma senha colocada no TOKEN do script |
 | `CLIENTE_NOME` | Nome no topo, ex.: JRM Reformadora |
@@ -27,10 +27,12 @@ Depois de mudar variáveis, faça um Redeploy.
 Se mudar o script depois: Implantar > Gerenciar implantações > editar > Nova versão (a URL continua a mesma).
 
 ## Acesso
-Um link só para todo mundo: `https://SEU-PROJETO.vercel.app`. Cada pessoa digita o próprio código uma vez e ele fica salvo no aparelho; as abas Placar e Funil de leads ficam no topo. O nome aparece no canto, com o botão Sair.
-Para entrar direto sem digitar: `https://SEU-PROJETO.vercel.app/?k=CÓDIGO` (o código sai da barra de endereço depois de salvo).
-Para tirar o acesso de alguém: na tela Configurações, clique em Desativar (vale em até 1 minuto). Quem está em `ACESSOS` só sai apagando de lá e fazendo Redeploy.
-Usuários criados na tela ficam na aba "Usuários" da planilha, com o código guardado só como hash: nem a planilha mostra o código.
+Um link só para todo mundo: `https://SEU-PROJETO.vercel.app`. Cada pessoa entra com **usuário e senha** próprios; a sessão fica salva no aparelho por 30 dias. O nome aparece no canto, com os botões **Trocar senha** e **Sair**.
+- **Criar:** Configurações > Usuários > Nome, Usuário, Senha (em branco gera uma) e Acesso. A senha aparece uma vez, com o botão "Copiar mensagem" pronto para mandar no WhatsApp.
+- **Esqueceu a senha:** o administrador clica em **Redefinir senha**. A senha antiga e as sessões abertas param de valer em até 1 minuto.
+- **Tirar o acesso:** **Desativar** (vale em até 1 minuto). Quem está em `ACESSOS` só sai apagando de lá e fazendo Redeploy.
+- A senha é guardada na aba "Usuários" só como hash (scrypt, feito no Vercel): nem a planilha mostra a senha. Usuários antigos, criados com código, entram com o nome sem acento como usuário e o código antigo como senha, até alguém redefinir.
+- Links antigos com `?k=código` não entram mais sozinhos. 8 senhas erradas seguidas bloqueiam novas tentativas por 10 minutos.
 
 ## Webhooks (Tintim, Evolution, Stevo)
 A tela Configurações mostra as URLs prontas: `/api/webhook?fonte=tintim&s=SEGREDO` e `/api/webhook?fonte=whatsapp&s=SEGREDO`.

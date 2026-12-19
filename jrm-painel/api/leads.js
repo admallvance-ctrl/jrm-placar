@@ -29,7 +29,7 @@ const { quem } = require("./_acesso");
 module.exports = async (req, res) => {
   const url = process.env.APPS_SCRIPT_URL, token = process.env.APPS_SCRIPT_TOKEN;
   const usuario = await quem(req);
-  if (!usuario) { res.status(401).json({ erro: "Código de acesso inválido." }); return; }
+  if (!usuario) { res.status(401).json({ erro: "Entre com seu usuário e senha." }); return; }
   if (!url || !token) {
     res.status(500).json({ erro: "Funil sem configuração. Defina APPS_SCRIPT_URL e APPS_SCRIPT_TOKEN no Vercel." });
     return;
